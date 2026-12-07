@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spark-on-K8s Toolkit</title>
+  <style>
+    :root {
+      --bg: #f8f9fa;
+      --surface: #ffffff;
+      --text: #1a1a2e;
+      --text-secondary: #555;
+      --border: #dee2e6;
+      --accent: #e8590c;
+      --accent-light: #fff4e6;
+      --success: #2b8a3e;
+      --warning: #e67700;
+      --error: #c92a2a;
+      --info: #1971c2;
+      --code-bg: #f1f3f5;
+      --shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #1a1a2e;
+        --surface: #16213e;
+        --text: #e8e8e8;
+        --text-secondary: #adb5bd;
+        --border: #343a40;
+        --accent: #ff6b35;
+        --accent-light: #2a1f1a;
+        --success: #51cf66;
+        --warning: #fcc419;
+        --error: #ff6b6b;
+        --info: #74c0fc;
+        --code-bg: #0f3460;
+        --shadow: 0 1px 3px rgba(0,0,0,0.3);
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #1a1a2e;
+      --surface: #16213e;
+      --text: #e8e8e8;
+      --text-secondary: #adb5bd;
+      --border: #343a40;
+      --accent: #ff6b35;
+      --accent-light: #2a1f1a;
+      --success: #51cf66;
+      --warning: #fcc419;
+      --error: #ff6b6b;
+      --info: #74c0fc;
+      --code-bg: #0f3460;
+      --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 16px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+
+    header {
+      text-align: center;
+      padding: 24px 0 16px;
+    }
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    header p {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--accent);
+      color: var(--accent);
+    }
+
+    .switches {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .switch-group { flex: 1; min-width: 140px; }
+    .switch-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .switch-group select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .switches { flex-direction: column; }
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .form-group .hint {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .banner {
+      padding: 10px 16px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+    }
+    .banner.warning { background: var(--accent-light); border-left: 4px solid var(--warning); }
+    .banner.error { background: #fff5f5; border-left: 4px solid var(--error); }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+    }
+    .result-item {
+      text-align: center;
+      padding: 12px;
+      background: var(--code-bg);
+      border-radius: 6px;
+    }
+    .result-item .value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .result-item .label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .explanation-list {
+      list-style: none;
+      padding: 0;
+    }
+    .explanation-list li {
+      padding: 6px 0;
+      font-size: 0.85rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+    .explanation-list li:last-child { border-bottom: none; }
+
+    .warning-item {
+      padding: 8px 12px;
+      margin-bottom: 8px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .warning-item.error { background: #fff5f5; border-left: 3px solid var(--error); }
+    .warning-item.warning { background: var(--accent-light); border-left: 3px solid var(--warning); }
+    .warning-item.info { background: #e7f5ff; border-left: 3px solid var(--info); }
+    .warning-item .icon { font-size: 1rem; flex-shrink: 0; }
+    .warning-item .content { flex: 1; }
+    .warning-item .docs-link {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--info);
+      margin-top: 2px;
+    }
+
+    .recommendation {
+      padding: 12px 16px;
+      background: #e6fcf5;
+      border-left: 4px solid var(--success);
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    .snippet-wrapper { position: relative; }
+    .snippet-wrapper pre {
+      background: var(--code-bg);
+      padding: 16px;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      font-size: 0.8rem;
+      line-height: 1.5;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 4px 10px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.75rem;
+    }
+    .copy-btn:hover { opacity: 0.85; }
+
+    .dynamic-fields { display: none; }
+    .dynamic-fields.visible { display: block; }
+    .static-fields { display: block; }
+    .static-fields.hidden { display: none; }
+
+    footer {
+      text-align: center;
+      padding: 24px 0;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+    footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Spark-on-K8s Toolkit</h1>
+      <p>Pod Packing Calculator — size your Spark executors for Kubernetes</p>
+    </header>
+
+    <div id="deprecation-banner" class="banner warning" style="display:none">
+      Spark 2.4 is deprecated and no longer recommended for production use.
+    </div>
+
+    <div class="card">
+      <h2>Configuration</h2>
+      <div class="switches">
+        <div class="switch-group">
+          <label for="spark-version">Spark Version</label>
+          <select id="spark-version">
+            <option value="4.x">Spark 4.x</option>
+            <option value="3.x" selected>Spark 3.x</option>
+            <option value="2.4">Spark 2.4</option>
+          </select>
+        </div>
+        <div class="switch-group">
+          <label for="job-type">Job Type</label>
+          <select id="job-type">
+            <option value="jvm">JVM (Scala/Java)</option>
+            <option value="pyspark">PySpark</option>
+            <option value="r">R</option>
+          </select>
+        </div>
+        <div class="switch-group">
+          <label for="allocation-mode">Allocation Mode</label>
+          <select id="allocation-mode">
+            <option value="static">Static</option>
+            <option value="dynamic">Dynamic</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Node Specification</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="preset">Instance Preset</label>
+          <select id="preset">
+            <option value="">Custom</option>
+          </select>
+          <div class="hint">Allocatable values are estimates</div>
+        </div>
+        <div></div>
+        <div class="form-group">
+          <label for="node-vcpu">Node vCPU</label>
+          <input type="number" id="node-vcpu" value="8" min="1" step="1">
+        </div>
+        <div class="form-group">
+          <label for="node-memory">Node Memory (MiB)</label>
+          <input type="number" id="node-memory" value="32768" min="512" step="512">
+        </div>
+        <div class="form-group">
+          <label for="alloc-cpu">Allocatable CPU</label>
+          <input type="number" id="alloc-cpu" value="7.92" min="0.1" step="0.01">
+          <div class="hint">Override with kubectl describe node value</div>
+        </div>
+        <div class="form-group">
+          <label for="alloc-memory">Allocatable Memory (MiB)</label>
+          <input type="number" id="alloc-memory" value="31484" min="256" step="256">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Executor Configuration</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="exec-cores">Executor Cores</label>
+          <input type="number" id="exec-cores" value="4" min="1" step="1">
+        </div>
+        <div class="form-group">
+          <label for="exec-memory">Executor Memory (MiB)</label>
+          <input type="number" id="exec-memory" value="8192" min="256" step="256">
+        </div>
+        <div class="form-group">
+          <label for="overhead-mib">Memory Overhead (MiB)</label>
+          <input type="number" id="overhead-mib" placeholder="Auto-calculated">
+          <div class="hint">Leave empty for auto (factor-based)</div>
+        </div>
+        <div class="form-group">
+          <label for="overhead-factor">Overhead Factor</label>
+          <input type="number" id="overhead-factor" placeholder="Default: 0.1 JVM / 0.4 PySpark" step="0.05">
+        </div>
+        <div class="form-group">
+          <label for="off-heap">Off-Heap Memory (MiB)</label>
+          <input type="number" id="off-heap" value="0" min="0" step="128">
+        </div>
+        <div class="form-group">
+          <label for="pyspark-mem">PySpark Memory (MiB)</label>
+          <input type="number" id="pyspark-mem" value="0" min="0" step="128">
+        </div>
+      </div>
+    </div>
+
+    <div class="card static-fields">
+      <h2>Static Allocation</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="executor-count">Number of Executors</label>
+          <input type="number" id="executor-count" value="10" min="1" step="1">
+        </div>
+      </div>
+    </div>
+
+    <div class="card dynamic-fields">
+      <h2>Dynamic Allocation</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="min-executors">Min Executors</label>
+          <input type="number" id="min-executors" value="1" min="0" step="1">
+        </div>
+        <div class="form-group">
+          <label for="initial-executors">Initial Executors</label>
+          <input type="number" id="initial-executors" value="2" min="1" step="1">
+        </div>
+        <div class="form-group">
+          <label for="max-executors">Max Executors</label>
+          <input type="number" id="max-executors" value="20" min="1" step="1">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Results</h2>
+      <div class="results-grid" id="results-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>How It's Calculated</h2>
+      <ul class="explanation-list" id="explanation-list"></ul>
+    </div>
+
+    <div id="warnings-card" class="card" style="display:none">
+      <h2>Warnings</h2>
+      <div id="warnings-list"></div>
+    </div>
+
+    <div id="recommendation-card" class="card" style="display:none">
+      <h2>Recommendation</h2>
+      <div class="recommendation" id="recommendation-text"></div>
+    </div>
+
+    <div class="card">
+      <h2>Spark Config</h2>
+      <div class="snippet-wrapper">
+        <pre id="config-snippet"></pre>
+        <button class="copy-btn" data-target="config-snippet">Copy</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>SparkApplication YAML</h2>
+      <div class="snippet-wrapper">
+        <pre id="yaml-snippet"></pre>
+        <button class="copy-btn" data-target="yaml-snippet">Copy</button>
+      </div>
+    </div>
+
+    <footer>
+      <p>
+        <a href="https://github.com/AnvarSh1/spark-k8s-toolkit" target="_blank" rel="noopener">GitHub</a>
+        &middot; MIT License &middot; No tracking, no ads, no backend
+      </p>
+    </footer>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

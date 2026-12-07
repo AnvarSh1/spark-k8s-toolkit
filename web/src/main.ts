@@ -1,0 +1,266 @@
+import { calculate } from './calculator';
+import { PRESETS } from './presets';
+import type { AllocationMode, CalculatorInput, DynamicAllocationConfig, JobType, SparkVersion } from './types';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+function populatePresets() {
+  const select = $<HTMLSelectElement>('preset');
+  const categories = new Map<string, typeof PRESETS[string][]>();
+  for (const p of Object.values(PRESETS)) {
+    if (!categories.has(p.category)) categories.set(p.category, []);
+    categories.get(p.category)!.push(p);
+  }
+  for (const [cat, presets] of categories) {
+    const group = document.createElement('optgroup');
+    group.label = cat;
+    for (const p of presets) {
+      const opt = document.createElement('option');
+      opt.value = p.name;
+      opt.textContent = `${p.name} (${p.vcpu} vCPU / ${(p.memoryMib / 1024).toFixed(0)} GiB)`;
+      group.appendChild(opt);
+    }
+    select.appendChild(group);
+  }
+}
+
+function readInputs(): CalculatorInput {
+  const sparkVersion = $<HTMLSelectElement>('spark-version').value as SparkVersion;
+  const jobType = $<HTMLSelectElement>('job-type').value as JobType;
+  const allocationMode = $<HTMLSelectElement>('allocation-mode').value as AllocationMode;
+
+  const overheadMibVal = $<HTMLInputElement>('overhead-mib').value;
+  const overheadFactorVal = $<HTMLInputElement>('overhead-factor').value;
+
+  let dynamicConfig: DynamicAllocationConfig | undefined;
+  let executorCount: number | undefined;
+
+  if (allocationMode === 'static') {
+    executorCount = parseInt($<HTMLInputElement>('executor-count').value) || undefined;
+  } else {
+    dynamicConfig = {
+      minExecutors: parseInt($<HTMLInputElement>('min-executors').value) || 1,
+      initialExecutors: parseInt($<HTMLInputElement>('initial-executors').value) || 2,
+      maxExecutors: parseInt($<HTMLInputElement>('max-executors').value) || 20,
+    };
+  }
+
+  return {
+    node: {
+      vcpu: parseFloat($<HTMLInputElement>('node-vcpu').value) || 8,
+      memoryMib: parseInt($<HTMLInputElement>('node-memory').value) || 32768,
+      allocatableCpu: parseFloat($<HTMLInputElement>('alloc-cpu').value) || undefined,
+      allocatableMemoryMib: parseInt($<HTMLInputElement>('alloc-memory').value) || undefined,
+    },
+    executor: {
+      cores: parseInt($<HTMLInputElement>('exec-cores').value) || 4,
+      memoryMib: parseInt($<HTMLInputElement>('exec-memory').value) || 8192,
+      memoryOverheadMib: overheadMibVal ? parseInt(overheadMibVal) : undefined,
+      overheadFactor: overheadFactorVal ? parseFloat(overheadFactorVal) : undefined,
+      offHeapMib: parseInt($<HTMLInputElement>('off-heap').value) || 0,
+      pysparkMemoryMib: parseInt($<HTMLInputElement>('pyspark-mem').value) || 0,
+    },
+    sparkVersion,
+    jobType,
+    allocationMode,
+    executorCount,
+    dynamicConfig,
+  };
+}
+
+function renderResults(inp: CalculatorInput) {
+  const result = calculate(inp);
+
+  // Deprecation banner
+  const banner = $('deprecation-banner');
+  banner.style.display = inp.sparkVersion === '2.4' ? 'block' : 'none';
+
+  // Results grid
+  const grid = $('results-grid');
+  const items: { value: string; label: string }[] = [
+    { value: `${result.overheadMib}`, label: 'Overhead (MiB)' },
+    { value: `${result.podMemoryMib}`, label: 'Pod Memory (MiB)' },
+    { value: `${result.executorsPerNode}`, label: 'Executors / Node' },
+    { value: result.wastedCpu.toFixed(2), label: 'Wasted CPU / Node' },
+    { value: `${result.wastedMemoryMib}`, label: 'Wasted Mem (MiB)' },
+  ];
+  if (result.nodesNeeded !== null) {
+    items.push({ value: `${result.nodesNeeded}`, label: 'Nodes Needed' });
+  }
+  if (result.nodesAtPeak !== null) {
+    items.push({ value: `${result.nodesAtPeak}`, label: 'Nodes at Peak' });
+  }
+  grid.innerHTML = items.map(i => `
+    <div class="result-item">
+      <div class="value">${i.value}</div>
+      <div class="label">${i.label}</div>
+    </div>
+  `).join('');
+
+  // Explanation
+  const list = $('explanation-list');
+  list.innerHTML = Object.values(result.explanation)
+    .map(e => `<li>${escapeHtml(e)}</li>`)
+    .join('');
+
+  // Warnings
+  const warningsCard = $('warnings-card');
+  const warningsList = $('warnings-list');
+  if (result.warnings.length > 0) {
+    warningsCard.style.display = 'block';
+    warningsList.innerHTML = result.warnings.map(w => {
+      const icon = w.severity === 'error' ? '✖' : w.severity === 'warning' ? '⚠' : 'ℹ';
+      const docsLink = w.docsUrl
+        ? `<a class="docs-link" href="${escapeHtml(w.docsUrl)}" target="_blank" rel="noopener">Docs${w.propertyName ? ` (${escapeHtml(w.propertyName)})` : ''}</a>`
+        : '';
+      return `<div class="warning-item ${w.severity}">
+        <span class="icon">${icon}</span>
+        <div class="content">${escapeHtml(w.message)}${docsLink}</div>
+      </div>`;
+    }).join('');
+  } else {
+    warningsCard.style.display = 'none';
+  }
+
+  // Recommendation
+  const recCard = $('recommendation-card');
+  const recText = $('recommendation-text');
+  if (result.recommendation) {
+    recCard.style.display = 'block';
+    recText.textContent = result.recommendation.explanation;
+  } else {
+    recCard.style.display = 'none';
+  }
+
+  // Snippets
+  $('config-snippet').textContent = result.configSnippet;
+  $('yaml-snippet').textContent = result.yamlSnippet;
+}
+
+function escapeHtml(s: string): string {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function syncUrl(inp: CalculatorInput) {
+  const params = new URLSearchParams();
+  params.set('v', inp.sparkVersion);
+  params.set('jt', inp.jobType);
+  params.set('am', inp.allocationMode);
+  params.set('nv', String(inp.node.vcpu));
+  params.set('nm', String(inp.node.memoryMib));
+  if (inp.node.allocatableCpu !== undefined) params.set('ac', String(inp.node.allocatableCpu));
+  if (inp.node.allocatableMemoryMib !== undefined) params.set('amem', String(inp.node.allocatableMemoryMib));
+  params.set('ec', String(inp.executor.cores));
+  params.set('em', String(inp.executor.memoryMib));
+  if (inp.executor.memoryOverheadMib !== undefined) params.set('oh', String(inp.executor.memoryOverheadMib));
+  if (inp.executor.overheadFactor !== undefined) params.set('of', String(inp.executor.overheadFactor));
+  if (inp.executor.offHeapMib) params.set('offh', String(inp.executor.offHeapMib));
+  if (inp.executor.pysparkMemoryMib) params.set('pym', String(inp.executor.pysparkMemoryMib));
+  if (inp.executorCount !== undefined) params.set('cnt', String(inp.executorCount));
+  if (inp.dynamicConfig) {
+    params.set('dmin', String(inp.dynamicConfig.minExecutors));
+    params.set('dinit', String(inp.dynamicConfig.initialExecutors));
+    params.set('dmax', String(inp.dynamicConfig.maxExecutors));
+  }
+  history.replaceState(null, '', '?' + params.toString());
+}
+
+function loadFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.size === 0) return;
+
+  const setVal = (id: string, key: string) => {
+    const v = params.get(key);
+    if (v !== null) ($<HTMLInputElement>(id)).value = v;
+  };
+  const setSelect = (id: string, key: string) => {
+    const v = params.get(key);
+    if (v !== null) ($<HTMLSelectElement>(id)).value = v;
+  };
+
+  setSelect('spark-version', 'v');
+  setSelect('job-type', 'jt');
+  setSelect('allocation-mode', 'am');
+  setVal('node-vcpu', 'nv');
+  setVal('node-memory', 'nm');
+  setVal('alloc-cpu', 'ac');
+  setVal('alloc-memory', 'amem');
+  setVal('exec-cores', 'ec');
+  setVal('exec-memory', 'em');
+  setVal('overhead-mib', 'oh');
+  setVal('overhead-factor', 'of');
+  setVal('off-heap', 'offh');
+  setVal('pyspark-mem', 'pym');
+  setVal('executor-count', 'cnt');
+  setVal('min-executors', 'dmin');
+  setVal('initial-executors', 'dinit');
+  setVal('max-executors', 'dmax');
+}
+
+function handlePresetChange() {
+  const name = $<HTMLSelectElement>('preset').value;
+  if (!name) return;
+  const p = PRESETS[name];
+  if (!p) return;
+  $<HTMLInputElement>('node-vcpu').value = String(p.vcpu);
+  $<HTMLInputElement>('node-memory').value = String(p.memoryMib);
+  $<HTMLInputElement>('alloc-cpu').value = String(p.allocatableCpuMillicores / 1000);
+  $<HTMLInputElement>('alloc-memory').value = String(p.allocatableMemoryMib);
+}
+
+function handleAllocationModeChange() {
+  const mode = $<HTMLSelectElement>('allocation-mode').value;
+  const staticEl = document.querySelector('.static-fields') as HTMLElement;
+  const dynamicEl = document.querySelector('.dynamic-fields') as HTMLElement;
+  if (mode === 'dynamic') {
+    staticEl.classList.add('hidden');
+    dynamicEl.classList.add('visible');
+  } else {
+    staticEl.classList.remove('hidden');
+    dynamicEl.classList.remove('visible');
+  }
+}
+
+function update() {
+  const inp = readInputs();
+  renderResults(inp);
+  syncUrl(inp);
+}
+
+function setupCopyButtons() {
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = (btn as HTMLElement).dataset.target!;
+      const text = $(target).textContent || '';
+      navigator.clipboard.writeText(text).then(() => {
+        const original = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = original; }, 1500);
+      });
+    });
+  });
+}
+
+// Initialize
+populatePresets();
+loadFromUrl();
+handleAllocationModeChange();
+update();
+
+// Live updates on any input change
+document.querySelectorAll('input, select').forEach(el => {
+  el.addEventListener('input', () => {
+    if (el.id === 'preset') handlePresetChange();
+    if (el.id === 'allocation-mode') handleAllocationModeChange();
+    update();
+  });
+  el.addEventListener('change', () => {
+    if (el.id === 'preset') handlePresetChange();
+    if (el.id === 'allocation-mode') handleAllocationModeChange();
+    update();
+  });
+});
+
+setupCopyButtons();
