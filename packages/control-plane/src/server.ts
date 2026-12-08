@@ -1,5 +1,9 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import fastifyStatic from '@fastify/static';
+import { existsSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadConfig, BRAND } from './config.js';
 import { createDb, type Db } from './db/database.js';
 import { Repo } from './db/repo.js';
@@ -36,6 +40,13 @@ export async function createServer(): Promise<{ app: FastifyInstance; config: Co
 
   const tracker = new RunTracker(config, repo);
   registerRunStatusRoute(app, repo, tracker);
+
+  const __dirname = dirname(fileURLToPath(import.meta.url));
+  const consoleDist = resolve(__dirname, '../../console/dist');
+  if (existsSync(consoleDist)) {
+    await app.register(fastifyStatic, { root: consoleDist, prefix: '/' });
+    app.setNotFoundHandler((_, reply) => reply.sendFile('index.html'));
+  }
 
   return { app, config, db, repo, tracker };
 }
