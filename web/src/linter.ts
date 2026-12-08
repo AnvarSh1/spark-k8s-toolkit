@@ -6,10 +6,55 @@ export interface LintFinding {
   docsUrl: string;
 }
 
+interface PropertyInfo {
+  name: string;
+  sinceVersion: string;
+  docsUrl: string;
+  unverified: boolean;
+}
+
+const PROPERTY_REGISTRY: PropertyInfo[] = [
+  { name: 'spark.kubernetes.memoryOverheadFactor', sinceVersion: '2.4.0', docsUrl: 'https://archive.apache.org/dist/spark/docs/2.4.0/running-on-kubernetes.html#spark-properties', unverified: false },
+  { name: 'spark.kubernetes.decommission.script', sinceVersion: '3.2.0', docsUrl: 'https://archive.apache.org/dist/spark/docs/3.5.0/running-on-kubernetes.html#spark-properties', unverified: true },
+  { name: 'spark.kubernetes.executor.decommissionLabel', sinceVersion: '3.3.0', docsUrl: 'https://archive.apache.org/dist/spark/docs/3.5.0/running-on-kubernetes.html#spark-properties', unverified: false },
+  { name: 'spark.kubernetes.executor.rollInterval', sinceVersion: '3.3.0', docsUrl: 'https://archive.apache.org/dist/spark/docs/3.5.0/running-on-kubernetes.html#spark-properties', unverified: true },
+  { name: 'spark.dynamicAllocation.shuffleTracking.enabled', sinceVersion: '3.0.0', docsUrl: 'https://archive.apache.org/dist/spark/docs/3.5.0/configuration.html#dynamic-allocation', unverified: false },
+  { name: 'spark.decommission.enabled', sinceVersion: '3.1.0', docsUrl: 'https://archive.apache.org/dist/spark/docs/3.5.0/configuration.html#spark-properties', unverified: false },
+  { name: 'spark.executor.memoryOverheadFactor', sinceVersion: '3.3.0', docsUrl: 'https://archive.apache.org/dist/spark/docs/3.5.0/configuration.html#application-properties', unverified: true },
+];
+
+const VERSION_THRESHOLDS: Record<string, string> = {
+  '2.4': '2.4.0',
+  '3.x': '3.5.0',
+  '4.x': '4.0.0',
+};
+
+const DOCS_URLS: Record<string, Record<string, string>> = {
+  '2.4': {
+    k8s: 'https://archive.apache.org/dist/spark/docs/2.4.0/running-on-kubernetes.html#spark-properties',
+    config: 'https://archive.apache.org/dist/spark/docs/2.4.0/configuration.html#application-properties',
+  },
+  '3.x': {
+    k8s: 'https://archive.apache.org/dist/spark/docs/3.5.0/running-on-kubernetes.html#spark-properties',
+    config: 'https://archive.apache.org/dist/spark/docs/3.5.0/configuration.html#application-properties',
+  },
+  '4.x': {
+    k8s: 'https://spark.apache.org/docs/4.0.0/running-on-kubernetes.html#spark-properties',
+    config: 'https://spark.apache.org/docs/4.0.0/configuration.html#application-properties',
+  },
+};
+
 function getInt(config: Record<string, string>, key: string): number | undefined {
   const val = config[key];
   if (val === undefined) return undefined;
   const n = parseInt(val.trim().toLowerCase().replace(/[mg]$/, ''));
+  return isNaN(n) ? undefined : n;
+}
+
+function getFloat(config: Record<string, string>, key: string): number | undefined {
+  const val = config[key];
+  if (val === undefined) return undefined;
+  const n = parseFloat(val.trim());
   return isNaN(n) ? undefined : n;
 }
 
@@ -30,20 +75,31 @@ function getBool(config: Record<string, string>, key: string): boolean | undefin
   return val.trim().toLowerCase() === 'true';
 }
 
-function isPowerOf2(n: number): boolean {
-  return n > 0 && (n & (n - 1)) === 0;
+function versionLt(a: string, b: string): boolean {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if ((pa[i] || 0) < (pb[i] || 0)) return true;
+    if ((pa[i] || 0) > (pb[i] || 0)) return false;
+  }
+  return false;
 }
 
-const DOCS_BASE = 'https://archive.apache.org/dist/spark/docs/3.5.0';
-const K8S_DOCS = `${DOCS_BASE}/running-on-kubernetes.html#spark-properties`;
-const CONFIG_DOCS = `${DOCS_BASE}/configuration.html#application-properties`;
+function docs(version: string, kind: string = 'k8s'): string {
+  return (DOCS_URLS[version] || DOCS_URLS['3.x'])[kind];
+}
 
-export function lintConfig(config: Record<string, string>): LintFinding[] {
+export function lintConfig(
+  config: Record<string, string>,
+  sparkVersion: string = '3.x',
+  jobType: string = 'jvm',
+): LintFinding[] {
   const findings: LintFinding[] = [];
 
   const executorCores = getInt(config, 'spark.executor.cores');
   const executorMemory = getMemoryMib(config, 'spark.executor.memory');
   const overhead = getMemoryMib(config, 'spark.executor.memoryOverhead');
+  const overheadFactor = getFloat(config, 'spark.executor.memoryOverheadFactor') ?? getFloat(config, 'spark.kubernetes.memoryOverheadFactor');
   const offHeapEnabled = getBool(config, 'spark.memory.offHeap.enabled');
   const offHeapSize = getMemoryMib(config, 'spark.memory.offHeap.size');
   const dynamicEnabled = getBool(config, 'spark.dynamicAllocation.enabled');
@@ -52,32 +108,40 @@ export function lintConfig(config: Record<string, string>): LintFinding[] {
   const decommission = getBool(config, 'spark.decommission.enabled');
   const executorInstances = getInt(config, 'spark.executor.instances');
   const driverMemory = getMemoryMib(config, 'spark.driver.memory');
-  const pysparkMemory = getMemoryMib(config, 'spark.executor.pyspark.memory');
   const requestCores = config['spark.kubernetes.executor.request.cores'];
+  const limitCores = getFloat(config, 'spark.kubernetes.executor.limit.cores');
+  const requestCoresVal = getFloat(config, 'spark.kubernetes.executor.request.cores');
+  const shufflePartitions = getInt(config, 'spark.sql.shuffle.partitions');
+  const maxExecutors = getInt(config, 'spark.dynamicAllocation.maxExecutors');
 
-  if (executorCores !== undefined && executorCores > 5) {
-    findings.push({
-      rule: 'cores-too-high',
-      severity: 'warning',
-      message: `Executor cores set to ${executorCores}. Values above 5 increase GC pressure and reduce parallelism. Consider 4-5 cores per executor.`,
-      propertyName: 'spark.executor.cores',
-      docsUrl: K8S_DOCS,
-    });
-  }
+  const versionThreshold = VERSION_THRESHOLDS[sparkVersion] || '3.5.0';
 
-  if (executorMemory !== undefined) {
-    const gib = executorMemory / 1024;
-    if (!isPowerOf2(executorMemory) && !isPowerOf2(Math.floor(gib)) && gib !== Math.floor(gib)) {
+  // property-not-in-version
+  for (const prop of PROPERTY_REGISTRY) {
+    if (prop.name in config && versionLt(versionThreshold, prop.sinceVersion)) {
+      const unverified = prop.unverified ? ' (unverified)' : '';
       findings.push({
-        rule: 'memory-not-aligned',
-        severity: 'info',
-        message: `Executor memory (${executorMemory} MiB) is not a common power-of-2 size. Consider 4096m, 8192m, 16384m etc. for better node packing.`,
-        propertyName: 'spark.executor.memory',
-        docsUrl: K8S_DOCS,
+        rule: 'property-not-in-version',
+        severity: 'warning',
+        message: `${prop.name} was added in Spark ${prop.sinceVersion}${unverified} and is not available in Spark ${sparkVersion}. It will be silently ignored.`,
+        propertyName: prop.name,
+        docsUrl: prop.docsUrl,
       });
     }
   }
 
+  // cores-too-high
+  if (executorCores !== undefined && executorCores > 5) {
+    findings.push({
+      rule: 'cores-too-high',
+      severity: 'warning',
+      message: `Executor cores set to ${executorCores}. Rule of thumb, not from the Spark docs: values above 5 increase GC pressure and reduce parallelism. Consider 4-5 cores per executor.`,
+      propertyName: 'spark.executor.cores',
+      docsUrl: docs(sparkVersion),
+    });
+  }
+
+  // overhead-too-low
   if (executorMemory !== undefined && overhead !== undefined) {
     const ratio = overhead / executorMemory;
     if (ratio < 0.10) {
@@ -86,7 +150,7 @@ export function lintConfig(config: Record<string, string>): LintFinding[] {
         severity: 'warning',
         message: `Memory overhead (${overhead} MiB) is ${Math.round(ratio * 100)}% of executor memory. Below 10% risks OOMKilled pods. Spark default is max(384 MiB, 10%).`,
         propertyName: 'spark.executor.memoryOverhead',
-        docsUrl: K8S_DOCS,
+        docsUrl: docs(sparkVersion),
       });
     }
     if (ratio > 0.50) {
@@ -95,11 +159,28 @@ export function lintConfig(config: Record<string, string>): LintFinding[] {
         severity: 'warning',
         message: `Memory overhead (${overhead} MiB) is ${Math.round(ratio * 100)}% of executor memory. Above 50% is likely wasteful unless using heavy off-heap or PySpark UDFs.`,
         propertyName: 'spark.executor.memoryOverhead',
-        docsUrl: K8S_DOCS,
+        docsUrl: docs(sparkVersion),
       });
     }
   }
 
+  // pyspark-low-overhead
+  if ((jobType === 'pyspark' || jobType === 'r') && executorMemory !== undefined) {
+    let low = false;
+    if (overheadFactor !== undefined && overheadFactor < 0.4) low = true;
+    else if (overhead !== undefined && overhead < 0.4 * executorMemory) low = true;
+    if (low) {
+      findings.push({
+        rule: 'pyspark-low-overhead',
+        severity: 'warning',
+        message: `For non-JVM jobs (${jobType}), Spark defaults memoryOverheadFactor to 0.40. The configured overhead is below that threshold, which risks OOMKilled pods from Python/R worker memory.`,
+        propertyName: 'spark.executor.memoryOverheadFactor',
+        docsUrl: docs(sparkVersion),
+      });
+    }
+  }
+
+  // dynamic-no-shuffle
   if (dynamicEnabled === true) {
     const hasShuffle = shuffleService === true || shuffleTracking === true;
     if (!hasShuffle) {
@@ -108,68 +189,101 @@ export function lintConfig(config: Record<string, string>): LintFinding[] {
         severity: 'error',
         message: 'Dynamic allocation enabled without shuffle service or shuffle tracking. Executors with shuffle data will be killed, causing recomputation. Enable spark.dynamicAllocation.shuffleTracking.enabled (Spark 3.x+).',
         propertyName: 'spark.dynamicAllocation.shuffleTracking.enabled',
-        docsUrl: K8S_DOCS,
+        docsUrl: docs(sparkVersion),
       });
     }
   }
 
+  // no-decommission
   if (dynamicEnabled === true && decommission !== true) {
     findings.push({
       rule: 'no-decommission',
       severity: 'info',
       message: 'Consider enabling spark.decommission.enabled for graceful executor shutdown on Kubernetes. Prevents data loss during scale-down.',
       propertyName: 'spark.decommission.enabled',
-      docsUrl: K8S_DOCS,
+      docsUrl: docs(sparkVersion),
     });
   }
 
+  // single-executor
   if (executorInstances !== undefined && executorInstances === 1 && dynamicEnabled !== true) {
     findings.push({
       rule: 'single-executor',
       severity: 'warning',
       message: 'Only 1 executor instance configured. This is often a mistake — parallelism will be limited to spark.executor.cores.',
       propertyName: 'spark.executor.instances',
-      docsUrl: CONFIG_DOCS,
+      docsUrl: docs(sparkVersion, 'config'),
     });
   }
 
+  // no-driver-memory
   if (driverMemory === undefined && !('spark.driver.memory' in config)) {
     findings.push({
       rule: 'no-driver-memory',
       severity: 'info',
       message: 'Driver memory not set, defaults to 1g. Set explicitly for predictable behavior, especially with large collect() or broadcast joins.',
       propertyName: 'spark.driver.memory',
-      docsUrl: CONFIG_DOCS,
+      docsUrl: docs(sparkVersion, 'config'),
     });
   }
 
-  if (pysparkMemory !== undefined && overhead === undefined) {
-    findings.push({
-      rule: 'pyspark-no-overhead',
-      severity: 'warning',
-      message: 'PySpark memory set but no explicit memoryOverhead. Python workers use off-heap memory — consider setting overhead to 40% (overhead factor 0.4) to avoid OOMKilled.',
-      propertyName: 'spark.executor.memoryOverhead',
-      docsUrl: K8S_DOCS,
-    });
-  }
-
+  // offheap-no-size
   if (offHeapEnabled === true && (offHeapSize === undefined || offHeapSize === 0)) {
     findings.push({
       rule: 'offheap-no-size',
       severity: 'error',
       message: 'Off-heap memory enabled but spark.memory.offHeap.size is not set or zero. Spark will fail to allocate off-heap memory.',
       propertyName: 'spark.memory.offHeap.size',
-      docsUrl: CONFIG_DOCS,
+      docsUrl: docs(sparkVersion, 'config'),
     });
   }
 
+  // no-request-cores
   if (requestCores === undefined && executorCores !== undefined) {
     findings.push({
       rule: 'no-request-cores',
       severity: 'info',
-      message: 'spark.kubernetes.executor.request.cores not set. Without it, K8s uses spark.executor.cores as the CPU request, which may cause fractional requests or over-provisioning.',
+      message: 'spark.kubernetes.executor.request.cores sets the pod CPU request independently of spark.executor.cores. When unset, K8s uses spark.executor.cores as the CPU request.',
       propertyName: 'spark.kubernetes.executor.request.cores',
-      docsUrl: K8S_DOCS,
+      docsUrl: docs(sparkVersion),
+    });
+  }
+
+  // cores-exceed-limit
+  if (limitCores !== undefined) {
+    if (executorCores !== undefined && executorCores > limitCores) {
+      findings.push({
+        rule: 'cores-exceed-limit',
+        severity: 'warning',
+        message: `spark.executor.cores (${executorCores}) exceeds spark.kubernetes.executor.limit.cores (${limitCores}). Pods may be rejected by the scheduler.`,
+        propertyName: 'spark.kubernetes.executor.limit.cores',
+        docsUrl: docs(sparkVersion),
+      });
+    }
+    if (requestCoresVal !== undefined && requestCoresVal > limitCores) {
+      findings.push({
+        rule: 'cores-exceed-limit',
+        severity: 'error',
+        message: `spark.kubernetes.executor.request.cores (${requestCoresVal}) exceeds spark.kubernetes.executor.limit.cores (${limitCores}). Pods will be rejected by the scheduler.`,
+        propertyName: 'spark.kubernetes.executor.limit.cores',
+        docsUrl: docs(sparkVersion),
+      });
+    }
+  }
+
+  // shuffle-partitions-low
+  let totalCores: number | undefined;
+  if (executorCores !== undefined) {
+    if (executorInstances !== undefined) totalCores = executorInstances * executorCores;
+    else if (maxExecutors !== undefined) totalCores = maxExecutors * executorCores;
+  }
+  if (totalCores !== undefined && shufflePartitions !== undefined && shufflePartitions < totalCores) {
+    findings.push({
+      rule: 'shuffle-partitions-low',
+      severity: 'warning',
+      message: `spark.sql.shuffle.partitions (${shufflePartitions}) is lower than total executor cores (${totalCores}). Some cores will be idle during shuffles. Note: adaptive query execution (AQE) can only reduce partitions, not add them.`,
+      propertyName: 'spark.sql.shuffle.partitions',
+      docsUrl: docs(sparkVersion, 'config'),
     });
   }
 
@@ -194,4 +308,11 @@ export function parseSparkConfig(text: string): Record<string, string> {
     }
   }
   return config;
+}
+
+export function detectJobTypeFromConfig(text: string): string | null {
+  const lower = text.toLowerCase();
+  if (lower.includes('type: python') || lower.includes('type: pyspark')) return 'pyspark';
+  if (lower.includes('.py') && (text.includes('mainApplicationFile') || text.includes('main-application-file'))) return 'pyspark';
+  return null;
 }

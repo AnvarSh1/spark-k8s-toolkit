@@ -5,7 +5,7 @@ import json
 import sys
 
 from spark_k8s_toolkit import calculate, calculate_cost
-from spark_k8s_toolkit.linter import lint_config, parse_spark_config
+from spark_k8s_toolkit.linter import detect_job_type_from_config, lint_config, parse_spark_config
 from spark_k8s_toolkit.presets import PRESETS, get_preset
 from spark_k8s_toolkit.types import (
     CalculatorInput,
@@ -181,7 +181,9 @@ def main() -> None:
         if not config:
             print("No spark.* properties found.")
             return
-        findings = lint_config(config)
+        detected_type = detect_job_type_from_config(text)
+        lint_job_type = detected_type or args.job_type
+        findings = lint_config(config, spark_version=args.spark_version, job_type=lint_job_type)
         if not findings:
             print("No issues found — config looks good.")
             return

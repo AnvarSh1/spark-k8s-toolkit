@@ -1,5 +1,5 @@
 import { calculate, calculateCost } from './calculator';
-import { lintConfig, parseSparkConfig } from './linter';
+import { detectJobTypeFromConfig, lintConfig, parseSparkConfig } from './linter';
 import { PRESETS } from './presets';
 import type { AllocationMode, CalculatorInput, CostInput, DynamicAllocationConfig, JobType, SparkVersion } from './types';
 
@@ -347,7 +347,7 @@ document.querySelectorAll('input, select').forEach(el => {
 
 setupCopyButtons();
 
-$('lint-btn').addEventListener('click', () => {
+function runLint() {
   const text = $<HTMLTextAreaElement>('lint-input').value.trim();
   const resultsEl = $('lint-results');
   if (!text) {
@@ -359,11 +359,26 @@ $('lint-btn').addEventListener('click', () => {
     resultsEl.innerHTML = '<p style="color:var(--text-secondary)">No spark.* properties found. Paste key=value or key value lines.</p>';
     return;
   }
-  const findings = lintConfig(config);
-  if (findings.length === 0) {
-    resultsEl.innerHTML = '<div style="padding:0.75rem;background:var(--rec-bg);color:var(--rec-text);border-radius:8px;font-weight:600">No issues found — config looks good.</div>';
+
+  const detectedType = detectJobTypeFromConfig(text);
+  if (detectedType) {
+    $<HTMLSelectElement>('lint-job-type').value = detectedType;
+  }
+
+  const sparkVersion = $<HTMLSelectElement>('lint-version').value;
+  const jobType = $<HTMLSelectElement>('lint-job-type').value;
+  const showTips = $<HTMLInputElement>('lint-show-tips').checked;
+
+  const allFindings = lintConfig(config, sparkVersion, jobType);
+  const findings = showTips ? allFindings : allFindings.filter(f => f.severity !== 'info');
+  const infoCount = allFindings.filter(f => f.severity === 'info').length;
+
+  if (allFindings.length === 0 || (findings.length === 0 && infoCount > 0)) {
+    const tipNote = infoCount > 0 && !showTips ? ` (${infoCount} tip${infoCount > 1 ? 's' : ''} hidden)` : '';
+    resultsEl.innerHTML = `<div style="padding:0.75rem;background:var(--rec-bg);color:var(--rec-text);border-radius:8px;font-weight:600">No issues found — config looks good.${tipNote}</div>`;
     return;
   }
+
   resultsEl.innerHTML = findings.map(f => {
     const icon = f.severity === 'error' ? '✖' : f.severity === 'warning' ? '⚠' : 'ℹ';
     const bg = f.severity === 'error' ? 'var(--warning-bg)' : f.severity === 'warning' ? 'var(--warning-bg)' : 'var(--info-bg)';
@@ -375,4 +390,9 @@ $('lint-btn').addEventListener('click', () => {
       <div class="content"><strong>${escapeHtml(f.rule)}</strong>: ${escapeHtml(f.message)}${docsLink}</div>
     </div>`;
   }).join('');
-});
+}
+
+$('lint-btn').addEventListener('click', runLint);
+$('lint-show-tips').addEventListener('change', runLint);
+$('lint-version').addEventListener('change', runLint);
+$('lint-job-type').addEventListener('change', runLint);
