@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Free, open-source calculator for sizing Apache Spark executor pods on Kubernetes. Calculates memory overhead, pod packing, and generates ready-to-paste config.">
-  <meta name="theme-color" content="#e8590c">
+  <meta name="theme-color" content="#0891b2">
   <link rel="canonical" href="https://anvarsh1.github.io/spark-k8s-toolkit/">
   <title>Spark-on-K8s Toolkit — Pod Packing Calculator</title>
   <style>
@@ -14,18 +14,19 @@
       --text: #1a1a2e;
       --text-secondary: #495057;
       --border: #dee2e6;
-      --accent: #e8590c;
-      --accent-light: #fff4e6;
-      --success: #2b8a3e;
-      --warning: #e67700;
-      --error: #c92a2a;
-      --info: #1971c2;
+      --accent: #0e7490;
+      --accent-light: #ecfeff;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --info: #0369a1;
       --code-bg: #f1f3f5;
       --shadow: 0 1px 3px rgba(0,0,0,0.08);
-      --rec-bg: #e6fcf5;
-      --rec-text: #1a1a2e;
-      --warning-bg: #fff5f5;
-      --info-bg: #e7f5ff;
+      --rec-bg: #ecfdf5;
+      --rec-text: #064e3b;
+      --warning-bg: #fef2f2;
+      --info-bg: #ecfeff;
+      --link: #075985;
     }
     @media (prefers-color-scheme: dark) {
       :root:not([data-theme="light"]) {
@@ -34,18 +35,19 @@
         --text: #e8e8e8;
         --text-secondary: #adb5bd;
         --border: #343a40;
-        --accent: #ff6b35;
-        --accent-light: #2a1f1a;
-        --success: #51cf66;
-        --warning: #fcc419;
-        --error: #ff6b6b;
-        --info: #74c0fc;
+        --accent: #22d3ee;
+        --accent-light: #164e63;
+        --success: #34d399;
+        --warning: #fbbf24;
+        --error: #f87171;
+        --info: #38bdf8;
         --code-bg: #0f3460;
         --shadow: 0 1px 3px rgba(0,0,0,0.3);
         --rec-bg: #1a2e1f;
-        --rec-text: #b2f2bb;
+        --rec-text: #a7f3d0;
         --warning-bg: #2a1a1a;
-        --info-bg: #1a2233;
+        --info-bg: #0c2d3e;
+        --link: #7dd3fc;
       }
     }
     :root[data-theme="dark"] {
@@ -54,18 +56,19 @@
       --text: #e8e8e8;
       --text-secondary: #adb5bd;
       --border: #343a40;
-      --accent: #ff6b35;
-      --accent-light: #2a1f1a;
-      --success: #51cf66;
-      --warning: #fcc419;
-      --error: #ff6b6b;
-      --info: #74c0fc;
+      --accent: #22d3ee;
+      --accent-light: #164e63;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --info: #38bdf8;
       --code-bg: #0f3460;
       --shadow: 0 1px 3px rgba(0,0,0,0.3);
       --rec-bg: #1a2e1f;
-      --rec-text: #b2f2bb;
+      --rec-text: #a7f3d0;
       --warning-bg: #2a1a1a;
-      --info-bg: #1a2233;
+      --info-bg: #0c2d3e;
+      --link: #7dd3fc;
     }
 
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -226,7 +229,7 @@
     .warning-item .docs-link {
       display: block;
       font-size: 0.75rem;
-      color: var(--info);
+      color: var(--link);
       margin-top: 2px;
     }
 
@@ -254,7 +257,7 @@
       top: 8px;
       right: 8px;
       padding: 4px 10px;
-      background: #b94a04;
+      background: #0e7490;
       color: white;
       border: none;
       border-radius: 4px;
