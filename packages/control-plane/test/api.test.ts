@@ -7,6 +7,7 @@ import { registerTemplateRoutes } from '../src/routes/templates.js';
 import { registerScheduleRoutes } from '../src/routes/schedules.js';
 import { registerRunStatusRoute } from '../src/routes/run-status.js';
 import { RunTracker } from '../src/jobs/tracker.js';
+import { registerSecurityMiddleware } from '../src/middleware/security.js';
 import type { Config } from '../src/config.js';
 import type { Db } from '../src/db/database.js';
 import { resolve, dirname } from 'node:path';
@@ -156,5 +157,67 @@ describe('Run Status API', () => {
   it('GET /api/runs/:id/status returns 404 for missing', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/runs/nonexistent/status' });
     expect(res.statusCode).toBe(404);
+  });
+});
+
+describe('Auth middleware', () => {
+  let authApp: FastifyInstance;
+  const TEST_TOKEN = 'test-secret-token-12345';
+
+  beforeEach(async () => {
+    const authConfig: Config = { ...config, authToken: TEST_TOKEN };
+    const authDb = createDb(':memory:');
+    const authRepo = new Repo(authDb);
+    authApp = Fastify();
+    registerSecurityMiddleware(authApp, authConfig);
+    authApp.get('/api/health', async () => ({ status: 'ok' }));
+    authApp.get('/api/jobs', async () => []);
+    await authApp.ready();
+  });
+
+  afterEach(async () => {
+    await authApp.close();
+  });
+
+  it('allows /api/health without token', async () => {
+    const res = await authApp.inject({ method: 'GET', url: '/api/health' });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('rejects /api/jobs without token', async () => {
+    const res = await authApp.inject({ method: 'GET', url: '/api/jobs' });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('rejects /api/jobs with wrong token', async () => {
+    const res = await authApp.inject({
+      method: 'GET', url: '/api/jobs',
+      headers: { authorization: 'Bearer wrong-token' },
+    });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('allows /api/jobs with correct token', async () => {
+    const res = await authApp.inject({
+      method: 'GET', url: '/api/jobs',
+      headers: { authorization: `Bearer ${TEST_TOKEN}` },
+    });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('rejects mismatched host header', async () => {
+    const res = await authApp.inject({
+      method: 'GET', url: '/api/health',
+      headers: { host: 'evil.example.com' },
+    });
+    expect(res.statusCode).toBe(421);
+  });
+
+  it('allows localhost host header', async () => {
+    const res = await authApp.inject({
+      method: 'GET', url: '/api/health',
+      headers: { host: 'localhost:8420' },
+    });
+    expect(res.statusCode).toBe(200);
   });
 });

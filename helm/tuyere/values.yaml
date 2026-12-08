@@ -29,6 +29,10 @@ ingress:
           pathType: Prefix
   tls: []
 
+auth:
+  existingSecret: ""  # name of Secret containing the auth token
+  secretKey: token     # key within the Secret
+
 config:
   port: 8420
   host: "0.0.0.0"
@@ -36,6 +40,7 @@ config:
   sparkSubmitPath: /opt/spark/bin/spark-submit
   logRetainLines: 10000
   labelPrefix: tuyere.dev
+  allowedHosts: ""  # comma-separated extra allowed Host header values (for ingress)
 
 persistence:
   enabled: true

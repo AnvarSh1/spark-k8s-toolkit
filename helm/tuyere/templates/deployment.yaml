@@ -52,6 +52,17 @@ spec:
               value: {{ .Values.config.logRetainLines | quote }}
             - name: TUYERE_LABEL_PREFIX
               value: {{ .Values.config.labelPrefix | quote }}
+            {{- if .Values.auth.existingSecret }}
+            - name: TUYERE_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.existingSecret }}
+                  key: {{ .Values.auth.secretKey | default "token" }}
+            {{- end }}
+            {{- if .Values.config.allowedHosts }}
+            - name: TUYERE_ALLOWED_HOSTS
+              value: {{ .Values.config.allowedHosts | quote }}
+            {{- end }}
           livenessProbe:
             httpGet:
               path: /api/health

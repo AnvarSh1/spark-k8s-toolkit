@@ -19,6 +19,8 @@ const configSchema = z.object({
   sparkSubmitPath: z.string().default('spark-submit'),
   logRetainLines: z.coerce.number().int().min(100).default(10000),
   labelPrefix: z.string().default('tuyere.dev'),
+  authToken: z.string().optional(),
+  allowedHosts: z.string().optional(),
 });
 
 export type Config = z.infer<typeof configSchema>;
@@ -35,5 +37,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     sparkSubmitPath: env.TUYERE_SPARK_SUBMIT_PATH,
     logRetainLines: env.TUYERE_LOG_RETAIN_LINES,
     labelPrefix: env.TUYERE_LABEL_PREFIX,
+    authToken: env.TUYERE_AUTH_TOKEN,
+    allowedHosts: env.TUYERE_ALLOWED_HOSTS,
   });
 }

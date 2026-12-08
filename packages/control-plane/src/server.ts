@@ -17,6 +17,7 @@ import { registerValidateRoute } from './routes/validate.js';
 import { RunTracker } from './jobs/tracker.js';
 import { registerRunStatusRoute } from './routes/run-status.js';
 import { registerSparkUiProxy } from './routes/spark-ui-proxy.js';
+import { registerSecurityMiddleware } from './middleware/security.js';
 
 export async function createServer(): Promise<{ app: FastifyInstance; config: Config; db: Db; repo: Repo; tracker: RunTracker }> {
   const config = loadConfig();
@@ -25,7 +26,19 @@ export async function createServer(): Promise<{ app: FastifyInstance; config: Co
 
   const app = Fastify({ logger: true });
 
-  await app.register(cors, { origin: true });
+  if (process.env.NODE_ENV !== 'production') {
+    await app.register(cors, {
+      origin: (origin, cb) => {
+        if (!origin || /^https?:\/\/localhost(:\d+)?$/.test(origin)) {
+          cb(null, true);
+        } else {
+          cb(new Error('Not allowed'), false);
+        }
+      },
+    });
+  }
+
+  registerSecurityMiddleware(app, config);
 
   app.get('/api/health', async () => ({
     status: 'ok',

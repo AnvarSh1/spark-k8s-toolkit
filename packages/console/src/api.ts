@@ -1,15 +1,82 @@
 const BASE = '/api';
 
+function getAuthToken(): string | null {
+  try {
+    return sessionStorage.getItem('tuyere_token');
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string): void {
+  try {
+    sessionStorage.setItem('tuyere_token', token);
+  } catch {
+    // sessionStorage unavailable
+  }
+}
+
+export function clearAuthToken(): void {
+  try {
+    sessionStorage.removeItem('tuyere_token');
+  } catch {
+    // sessionStorage unavailable
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const token = getAuthToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const res = await fetch(`${BASE}${path}`, { headers, ...options });
+
+  if (res.status === 401) {
+    promptForToken();
+    throw new Error('Authentication required');
+  }
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: res.statusText }));
     throw new Error(body.error || `HTTP ${res.status}`);
   }
   return res.json();
+}
+
+function promptForToken(): void {
+  const existing = document.getElementById('tuyere-auth-dialog');
+  if (existing) return;
+
+  const dialog = document.createElement('div');
+  dialog.id = 'tuyere-auth-dialog';
+  dialog.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:9999';
+  dialog.innerHTML = `
+    <div style="background:var(--bg-card,#1e1e2e);padding:24px;border-radius:12px;max-width:400px;width:90%">
+      <h3 style="margin:0 0 8px">Authentication Required</h3>
+      <p style="font-size:13px;color:var(--fg-muted,#888);margin:0 0 16px">Enter the control plane token to continue.</p>
+      <input id="tuyere-token-input" type="password" placeholder="Bearer token"
+        style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid var(--border,#333);background:var(--bg,#111);color:var(--fg,#eee);font-size:14px;box-sizing:border-box">
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
+        <button id="tuyere-token-cancel" class="btn" style="background:transparent">Cancel</button>
+        <button id="tuyere-token-submit" class="btn btn-primary">Connect</button>
+      </div>
+    </div>`;
+  document.body.appendChild(dialog);
+
+  const input = document.getElementById('tuyere-token-input') as HTMLInputElement;
+  input.focus();
+
+  const submit = () => {
+    const val = input.value.trim();
+    if (val) {
+      setAuthToken(val);
+      dialog.remove();
+      window.location.reload();
+    }
+  };
+
+  document.getElementById('tuyere-token-submit')!.addEventListener('click', submit);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+  document.getElementById('tuyere-token-cancel')!.addEventListener('click', () => dialog.remove());
 }
 
 export interface Job {
