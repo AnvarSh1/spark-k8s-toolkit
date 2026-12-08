@@ -12,6 +12,7 @@ serviceAccount:
 
 rbac:
   create: true
+  clusterNodes: false  # enable to allow listing cluster nodes (requires ClusterRole)
 
 service:
   type: ClusterIP
@@ -49,6 +50,11 @@ resources:
   limits:
     cpu: 500m
     memory: 512Mi
+
+sparkDriver:
+  serviceAccount:
+    create: false  # create a ServiceAccount + Role for Spark driver pods
+    name: spark    # name of the driver ServiceAccount
 
 nodeSelector: {}
 tolerations: []

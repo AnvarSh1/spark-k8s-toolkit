@@ -46,6 +46,16 @@ These linter rules are based on community best practices, not official Spark doc
 | `shuffle-partitions-low` | Shuffle partitions should be ≥ 2× total cores | Community rule of thumb for balanced parallelism. AQE can only coalesce, not split. |
 | `shuffle-partitions-high` | Very high partition counts cause scheduler overhead | Community observation. No official Spark docs quantify the threshold. |
 
+## Kubernetes RBAC
+
+| Claim | Source |
+|-------|--------|
+| Spark driver SA needs create on pods, services, configmaps | [Spark 4.0 K8s Prerequisites](https://spark.apache.org/docs/4.0.0/running-on-kubernetes.html#prerequisites) — "must be allowed to create pods, services and configmaps" |
+| A namespace-scoped Role is sufficient (driver creates executors in same namespace) | [Spark 4.0 K8s RBAC](https://spark.apache.org/docs/4.0.0/running-on-kubernetes.html#rbac) — "sufficient privileges within the namespace" |
+| Control plane needs get/list/watch/delete pods, get pods/log, create pods/portforward | Derived from control plane code (tracker, log streaming, Spark UI proxy). Not from Spark docs. |
+| Control plane needs services and configmaps verbs | spark-submit creates these resources when submitting in cluster mode. Exact verbs beyond "create" are unverified — we grant full CRUD to avoid silent failures. |
+| PersistentVolumeClaims not included in default RBAC | Spark docs do not list PVC permissions as a requirement for the submitter. Some workloads may need them (e.g., shuffle data on PVCs); add manually if needed. |
+
 ## Cloud Presets
 
 Node allocatable resources in presets are **estimates** based on typical EKS/AKS/GKE kubelet and system-reserved defaults. Actual allocatable resources vary by:
