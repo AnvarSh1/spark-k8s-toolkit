@@ -252,7 +252,45 @@ kubectl port-forward svc/tuyere-tuyere 8420:8420
 # Open http://localhost:8420
 ```
 
-Or run the automated integration test (creates cluster, tests, tears down):
+**Submit real Spark jobs on kind** — run actual Spark workloads locally:
+
+```bash
+# 1. Create a kind cluster (skip if already running)
+kind create cluster --name tuyere-dev
+
+# 2. Download Spark (if you don't have it)
+curl -LO https://archive.apache.org/dist/spark/spark-3.5.3/spark-3.5.3-bin-hadoop3.tgz
+tar xzf spark-3.5.3-bin-hadoop3.tgz
+
+# 3. Load Spark image into kind so driver/executor pods can run
+docker pull apache/spark:3.5.3
+kind load docker-image apache/spark:3.5.3 --name tuyere-dev
+
+# 4. Create RBAC for Spark pods (needed for driver to manage executor pods)
+kubectl create serviceaccount spark
+kubectl create clusterrolebinding spark-role \
+  --clusterrole=edit --serviceaccount=default:spark
+
+# 5. Run the control plane locally (uses your kubeconfig)
+cd packages/control-plane
+TUYERE_SPARK_SUBMIT_PATH=$PWD/../../spark-3.5.3-bin-hadoop3/bin/spark-submit \
+TUYERE_KUBE_CONTEXT=kind-tuyere-dev \
+npm run dev
+
+# 6. In another terminal, run the console
+cd packages/console && npm run dev
+# Open http://localhost:8421
+```
+
+Create a job in the console with:
+- **Image**: `apache/spark:3.5.3`
+- **Main class**: `org.apache.spark.examples.SparkPi`
+- **Application file**: `local:///opt/spark/examples/jars/spark-examples_2.12-3.5.3.jar`
+- Add config `spark.kubernetes.authenticate.driver.serviceAccountName` = `spark`
+
+Hit Submit and watch the run state transition through the UI. Logs stream live from the driver pod.
+
+**Automated integration test** (creates cluster, tests API endpoints, tears down):
 
 ```bash
 ./scripts/kind-integration-test.sh
