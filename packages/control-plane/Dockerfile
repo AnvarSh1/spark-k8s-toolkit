@@ -33,7 +33,7 @@ RUN cd packages/console && npx vite build
 # so we use Debian slim as the runtime base.
 ARG SPARK_VERSION=4.0.0
 ARG SPARK_CHECKSUM=b5a9e2ea22ac971bad81ab079e510f1ab92732efaf790af4b895174b28d99a65d35543f4300caa073257b6fe42062daafe3eea106d1945806166098606f8d03c
-RUN apt-get update && apt-get install -y --no-install-recommends curl && \
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && \
     curl -fSL "https://archive.apache.org/dist/spark/spark-${SPARK_VERSION}/spark-${SPARK_VERSION}-bin-hadoop3.tgz" \
       -o /tmp/spark.tgz && \
     echo "${SPARK_CHECKSUM}  /tmp/spark.tgz" | sha512sum -c - && \
