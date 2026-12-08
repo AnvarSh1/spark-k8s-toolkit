@@ -25,6 +25,18 @@ cd ../web
 npm install
 npm run dev    # dev server at localhost:5173
 npm run build  # production build with type-checking
+
+# Control plane
+cd ../packages/control-plane
+npm install
+npm test       # 47 unit tests
+npm run dev    # dev server at localhost:8420
+
+# Console
+cd ../packages/console
+npm install
+npm run dev    # dev server at localhost:8421 (proxies /api to control plane)
+npm run build  # production build
 ```
 
 ## Project Principles
@@ -117,7 +129,41 @@ cd web && npm run build
 - **One rule or fix per PR.** Small, focused changes are easier to review.
 - **Include a unit test** that covers both the trigger and the happy path.
 - **Link to the Spark docs** section that supports the rule. If there is no docs backing, explain why and label it as a heuristic.
-- **Mirror both implementations** — if you change the Python linter, update the TypeScript port too.
+- **Mirror both implementations** — if you change the Python linter, update the TypeScript port too. The control-plane linter (`packages/control-plane/src/linter.ts`) is a port of the web linter with added structured fix support — keep all three in sync.
+- **Verify claims** — if your rule references specific Spark version behavior, link to the docs. If you cannot confirm the exact version, set `unverified: true` in the property registry and add an entry to `docs/VERIFY.md`.
+
+## Control Plane and Console
+
+The control plane (`packages/control-plane`) is a Fastify + SQLite server. The console (`packages/console`) is a vanilla TypeScript/Vite UI.
+
+### Running tests
+
+```bash
+cd packages/control-plane
+npm test                    # all 47 tests
+npx vitest run -t "submit"  # run tests matching "submit"
+```
+
+### Key files
+
+- `src/jobs/arg-builder.ts` — **security-critical**: regex validation for spark-submit arguments. All user input passes through Zod + regex before reaching the child process.
+- `src/linter.ts` — port of `web/src/linter.ts` with structured fix support. Keep in sync.
+- `src/jobs/tracker.ts` — RunTracker polls K8s pod phase. Accepts injectable `getPodPhase` for unit tests.
+- `test/fake-spark-submit.sh` — shell script simulating spark-submit for tests without a real cluster.
+
+### Docker and Helm
+
+```bash
+# Build image (from repo root)
+docker build -f packages/control-plane/Dockerfile -t tuyere/control-plane:test .
+
+# Lint Helm chart
+helm lint helm/tuyere
+helm template test helm/tuyere --debug
+
+# Full integration test (needs kind + docker)
+./scripts/kind-integration-test.sh
+```
 
 ## Reporting a Wrong or Missing Rule
 

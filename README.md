@@ -154,6 +154,8 @@ Every warning, result, and config line links to the specific Spark documentation
 - [Spark 3.5 on K8s](https://archive.apache.org/dist/spark/docs/3.5.0/running-on-kubernetes.html)
 - [Spark 2.4 on K8s](https://archive.apache.org/dist/spark/docs/2.4.0/running-on-kubernetes.html)
 
+Some linter rules are based on community best practices rather than official documentation. These are labelled as heuristics in the UI. Properties whose exact introduction version could not be confirmed are marked as unverified. See **[docs/VERIFY.md](docs/VERIFY.md)** for the full list.
+
 ## Development
 
 ```bash
@@ -233,9 +235,6 @@ helm install tuyere helm/tuyere \
 ```
 
 ## Roadmap
-
-In progress:
-1. **Final docs pass** — VERIFY.md, CONTRIBUTING updates, ASF disclaimer
 
 Planned but not yet built:
 2. **Spot-Readiness Checklist** — generate decommissioning and shuffle handling config
