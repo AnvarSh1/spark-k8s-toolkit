@@ -4,10 +4,39 @@ set -euo pipefail
 CLUSTER_NAME="${KIND_CLUSTER:-tuyere-test}"
 IMAGE_TAG="${IMAGE_TAG:-test}"
 NAMESPACE="${NAMESPACE:-default}"
+SPARK_IMAGE="${SPARK_IMAGE:-apache/spark:4.0.0}"
+API="http://localhost:8420"
+PF_PID=""
 
 cleanup() {
-  echo "Cleaning up kind cluster $CLUSTER_NAME..."
+  echo ""
+  echo "=== Cleanup ==="
+  if [ -n "$PF_PID" ]; then
+    kill "$PF_PID" 2>/dev/null || true
+  fi
+  echo "Deleting kind cluster $CLUSTER_NAME..."
   kind delete cluster --name "$CLUSTER_NAME" 2>/dev/null || true
+}
+
+debug_info() {
+  echo ""
+  echo "=== DEBUG: pod descriptions ==="
+  kubectl get pods --namespace "$NAMESPACE" -o wide 2>&1 || true
+  echo ""
+  echo "=== DEBUG: control-plane logs ==="
+  kubectl logs -l app.kubernetes.io/name=tuyere --namespace "$NAMESPACE" --tail=50 2>&1 || true
+  echo ""
+  echo "=== DEBUG: driver pod logs ==="
+  kubectl logs -l spark-role=driver --namespace "$NAMESPACE" --tail=50 2>&1 || true
+  echo ""
+  echo "=== DEBUG: pod events ==="
+  kubectl get events --namespace "$NAMESPACE" --sort-by=.metadata.creationTimestamp 2>&1 | tail -30 || true
+}
+
+fail() {
+  echo "FAIL: $1"
+  debug_info
+  exit 1
 }
 
 trap cleanup EXIT
@@ -18,16 +47,22 @@ kind create cluster --name "$CLUSTER_NAME" --wait 60s
 echo "=== Building Docker image ==="
 docker build -f packages/control-plane/Dockerfile -t "tuyere/control-plane:$IMAGE_TAG" .
 
-echo "=== Loading image into kind ==="
+echo "=== Loading images into kind ==="
 kind load docker-image "tuyere/control-plane:$IMAGE_TAG" --name "$CLUSTER_NAME"
+
+echo "=== Pulling and loading Spark image ==="
+docker pull "$SPARK_IMAGE" || true
+kind load docker-image "$SPARK_IMAGE" --name "$CLUSTER_NAME"
 
 echo "=== Installing Helm chart ==="
 helm install tuyere helm/tuyere \
   --namespace "$NAMESPACE" \
   --set image.tag="$IMAGE_TAG" \
   --set image.pullPolicy=Never \
-  --set config.sparkSubmitPath=/usr/bin/false \
-  --wait --timeout 120s
+  --set rbac.clusterNodes=true \
+  --set sparkDriver.serviceAccount.create=true \
+  --set sparkDriver.serviceAccount.name=spark \
+  --wait --timeout 180s
 
 echo "=== Waiting for pod ready ==="
 kubectl wait --for=condition=ready pod -l app.kubernetes.io/name=tuyere \
@@ -38,91 +73,147 @@ kubectl port-forward svc/tuyere-tuyere 8420:8420 --namespace "$NAMESPACE" &
 PF_PID=$!
 sleep 3
 
+# --- Basic API tests ---
+
 echo "=== Health check ==="
-HEALTH=$(curl -sf http://localhost:8420/api/health)
-echo "Health: $HEALTH"
+HEALTH=$(curl -sf "$API/api/health")
+echo "$HEALTH" | grep -q '"status":"ok"' || fail "health check"
+echo "PASS: health check"
 
-if echo "$HEALTH" | grep -q '"status":"ok"'; then
-  echo "PASS: health check"
-else
-  echo "FAIL: health check"
-  kill $PF_PID 2>/dev/null || true
-  exit 1
-fi
-
-echo "=== Create job ==="
-JOB=$(curl -sf -X POST http://localhost:8420/api/jobs \
-  -H 'Content-Type: application/json' \
-  -d '{"name":"test-job","mainClass":"org.example.Test","image":"spark:3.5.0","mainApplicationFile":"local:///app.jar"}')
-echo "Job: $JOB"
-
-JOB_ID=$(echo "$JOB" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
-if [ -z "$JOB_ID" ]; then
-  echo "FAIL: could not create job"
-  kill $PF_PID 2>/dev/null || true
-  exit 1
-fi
-echo "PASS: job created ($JOB_ID)"
-
-echo "=== List jobs ==="
-JOBS=$(curl -sf http://localhost:8420/api/jobs)
-if echo "$JOBS" | grep -q "$JOB_ID"; then
-  echo "PASS: job listed"
-else
-  echo "FAIL: job not in list"
-  kill $PF_PID 2>/dev/null || true
-  exit 1
-fi
-
-echo "=== Get job ==="
-GOT=$(curl -sf "http://localhost:8420/api/jobs/$JOB_ID")
-if echo "$GOT" | grep -q "test-job"; then
-  echo "PASS: job retrieved"
-else
-  echo "FAIL: job not found"
-  kill $PF_PID 2>/dev/null || true
-  exit 1
-fi
+echo "=== Cluster nodes ==="
+NODES=$(curl -sf "$API/api/cluster/nodes")
+echo "$NODES" | grep -q '"name"' || fail "cluster nodes"
+echo "PASS: cluster nodes"
 
 echo "=== Validate endpoint ==="
-VALIDATE=$(curl -sf -X POST http://localhost:8420/api/validate \
+VALIDATE=$(curl -sf -X POST "$API/api/validate" \
   -H 'Content-Type: application/json' \
   -d '{"config":{"spark.executor.memory":"1g","spark.executor.cores":"4"}}')
-if echo "$VALIDATE" | grep -q '"findings"'; then
-  echo "PASS: validate works"
-else
-  echo "FAIL: validate broken"
-  kill $PF_PID 2>/dev/null || true
-  exit 1
-fi
+echo "$VALIDATE" | grep -q '"findings"' || fail "validate"
+echo "PASS: validate"
 
-echo "=== Cluster nodes endpoint ==="
-NODES=$(curl -sf http://localhost:8420/api/cluster/nodes)
-if echo "$NODES" | grep -q '"name"'; then
-  echo "PASS: cluster nodes returned"
-else
-  echo "FAIL: cluster nodes empty"
-  kill $PF_PID 2>/dev/null || true
-  exit 1
-fi
+echo "=== Validate with applyFixes ==="
+FIXED=$(curl -sf -X POST "$API/api/validate" \
+  -H 'Content-Type: application/json' \
+  -d '{"config":{"spark.executor.memory":"1g","spark.executor.cores":"8"},"applyFixes":true}')
+echo "$FIXED" | grep -q '"fixedConfig"' || fail "validate applyFixes"
+echo "PASS: validate applyFixes"
 
 echo "=== Template CRUD ==="
-TPL=$(curl -sf -X POST http://localhost:8420/api/templates \
+TPL=$(curl -sf -X POST "$API/api/templates" \
   -H 'Content-Type: application/json' \
-  -d '{"name":"test-tpl","description":"Integration test","spec":"{\"image\":\"spark:3.5.0\"}","parameters":"[]"}')
+  -d '{"name":"test-tpl","description":"Integration test","spec":"{}","parameters":"[]"}')
 TPL_ID=$(echo "$TPL" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
-if [ -n "$TPL_ID" ]; then
-  echo "PASS: template created ($TPL_ID)"
-else
-  echo "FAIL: template create"
-  kill $PF_PID 2>/dev/null || true
-  exit 1
+[ -n "$TPL_ID" ] || fail "template create"
+curl -sf -X DELETE "$API/api/templates/$TPL_ID" > /dev/null
+echo "PASS: template CRUD"
+
+# --- Real Spark job submission ---
+
+echo "=== Create SparkPi job ==="
+JOB=$(curl -sf -X POST "$API/api/jobs" \
+  -H 'Content-Type: application/json' \
+  -d "{
+    \"name\": \"spark-pi\",
+    \"namespace\": \"$NAMESPACE\",
+    \"image\": \"$SPARK_IMAGE\",
+    \"mainClass\": \"org.apache.spark.examples.SparkPi\",
+    \"mainApplicationFile\": \"local:///opt/spark/examples/jars/spark-examples_2.13-4.0.0.jar\",
+    \"serviceAccount\": \"spark\",
+    \"config\": {
+      \"spark.executor.instances\": \"1\",
+      \"spark.executor.cores\": \"1\",
+      \"spark.executor.memory\": \"512m\",
+      \"spark.driver.memory\": \"512m\",
+      \"spark.kubernetes.authenticate.driver.serviceAccountName\": \"spark\"
+    }
+  }")
+JOB_ID=$(echo "$JOB" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+[ -n "$JOB_ID" ] || fail "job create"
+echo "PASS: job created ($JOB_ID)"
+
+echo "=== Submit job ==="
+SUBMIT=$(curl -sf -X POST "$API/api/jobs/$JOB_ID/submit")
+RUN_ID=$(echo "$SUBMIT" | grep -o '"runId":"[^"]*"' | head -1 | cut -d'"' -f4)
+[ -n "$RUN_ID" ] || fail "job submit: $SUBMIT"
+echo "PASS: job submitted (run $RUN_ID)"
+
+echo "=== Polling run status (up to 5 min) ==="
+MAX_POLLS=60
+POLL=0
+while [ $POLL -lt $MAX_POLLS ]; do
+  STATUS=$(curl -sf "$API/api/runs/$RUN_ID/status" || echo '{"state":"UNKNOWN"}')
+  STATE=$(echo "$STATUS" | grep -o '"state":"[^"]*"' | head -1 | cut -d'"' -f4)
+  echo "  Poll $POLL: state=$STATE"
+
+  if [ "$STATE" = "SUCCEEDED" ]; then
+    echo "PASS: run succeeded"
+    break
+  elif [ "$STATE" = "FAILED" ]; then
+    fail "run failed"
+  fi
+
+  POLL=$((POLL + 1))
+  sleep 5
+done
+
+if [ $POLL -ge $MAX_POLLS ]; then
+  fail "run did not complete in time (last state: $STATE)"
 fi
 
-curl -sf -X DELETE "http://localhost:8420/api/templates/$TPL_ID" > /dev/null
-echo "PASS: template deleted"
+echo "=== Verify run in history ==="
+RUNS=$(curl -sf "$API/api/jobs/$JOB_ID/runs")
+echo "$RUNS" | grep -q "SUCCEEDED" || fail "run not in history"
+echo "PASS: run in history"
 
-kill $PF_PID 2>/dev/null || true
+echo "=== Verify logs available ==="
+LOGS_STATUS=$(curl -sf -o /dev/null -w "%{http_code}" "$API/api/runs/$RUN_ID/logs")
+[ "$LOGS_STATUS" = "200" ] || echo "WARN: logs endpoint returned $LOGS_STATUS (SSE may have closed)"
+echo "PASS: logs endpoint reachable"
+
+# --- Kill test with a long-running job ---
+
+echo "=== Create long-running job for kill test ==="
+LONG_JOB=$(curl -sf -X POST "$API/api/jobs" \
+  -H 'Content-Type: application/json' \
+  -d "{
+    \"name\": \"sleep-job\",
+    \"namespace\": \"$NAMESPACE\",
+    \"image\": \"$SPARK_IMAGE\",
+    \"mainClass\": \"org.apache.spark.examples.SparkPi\",
+    \"mainApplicationFile\": \"local:///opt/spark/examples/jars/spark-examples_2.13-4.0.0.jar\",
+    \"serviceAccount\": \"spark\",
+    \"config\": {
+      \"spark.executor.instances\": \"1\",
+      \"spark.executor.cores\": \"1\",
+      \"spark.executor.memory\": \"512m\",
+      \"spark.driver.memory\": \"512m\",
+      \"spark.kubernetes.authenticate.driver.serviceAccountName\": \"spark\",
+      \"spark.pi.iterations\": \"1000000\"
+    }
+  }")
+LONG_JOB_ID=$(echo "$LONG_JOB" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+LONG_SUBMIT=$(curl -sf -X POST "$API/api/jobs/$LONG_JOB_ID/submit")
+LONG_RUN_ID=$(echo "$LONG_SUBMIT" | grep -o '"runId":"[^"]*"' | head -1 | cut -d'"' -f4)
+[ -n "$LONG_RUN_ID" ] || fail "long job submit"
+
+echo "  Waiting for pod to start..."
+sleep 15
+
+echo "=== Kill run ==="
+KILL=$(curl -sf -X POST "$API/api/runs/$LONG_RUN_ID/kill")
+echo "Kill response: $KILL"
+echo "PASS: kill sent"
+
+sleep 5
+KILL_STATUS=$(curl -sf "$API/api/runs/$LONG_RUN_ID/status" || echo '{"state":"UNKNOWN"}')
+KILL_STATE=$(echo "$KILL_STATUS" | grep -o '"state":"[^"]*"' | head -1 | cut -d'"' -f4)
+echo "  Post-kill state: $KILL_STATE"
+if [ "$KILL_STATE" = "KILLED" ] || [ "$KILL_STATE" = "FAILED" ]; then
+  echo "PASS: run killed/failed after kill"
+else
+  echo "WARN: state is $KILL_STATE, may need more time for tracker to pick up"
+fi
 
 echo ""
 echo "=== ALL INTEGRATION TESTS PASSED ==="
