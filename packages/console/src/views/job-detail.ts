@@ -1,5 +1,8 @@
 import { api, type Job, type Run } from '../api.js';
 import { navigate } from '../router.js';
+import { LogViewer } from './log-viewer.js';
+
+let activeLogViewer: LogViewer | null = null;
 
 export async function renderJobDetail(container: HTMLElement, jobId: string) {
   container.innerHTML = '<p>Loading...</p>';
@@ -46,6 +49,13 @@ export async function renderJobDetail(container: HTMLElement, jobId: string) {
       </div>
     </div>
 
+    <div id="log-section" hidden>
+      <div class="detail-card" style="margin-top: 20px">
+        <h3>Logs</h3>
+        <div id="log-viewer-mount"></div>
+      </div>
+    </div>
+
     <div id="validate-output" hidden></div>
   `;
 
@@ -74,8 +84,12 @@ async function loadRuns(container: HTMLElement, jobId: string) {
               <td class="mono">${esc(r.driver_pod || '-')}</td>
               <td>${formatDate(r.started_at)}</td>
               <td>${r.finished_at ? formatDate(r.finished_at) : '-'}</td>
-              <td>${canKill(r) ? `<button class="btn btn-small btn-danger kill-btn" data-run="${r.id}">Kill</button>` : ''}
-                  ${r.error ? `<span class="error-hint" title="${esc(r.error)}">error</span>` : ''}</td>
+              <td class="run-actions">
+                <button class="btn btn-small logs-btn" data-run="${r.id}" data-state="${r.state}" ${r.driver_pod ? '' : 'disabled'}>Logs</button>
+                ${isRunning(r) ? `<a href="/api/runs/${r.id}/spark-ui" target="_blank" rel="noopener" class="btn btn-small">Spark UI</a>` : ''}
+                ${canKill(r) ? `<button class="btn btn-small btn-danger kill-btn" data-run="${r.id}">Kill</button>` : ''}
+                ${r.error ? `<span class="error-hint" title="${esc(r.error)}">error</span>` : ''}
+              </td>
             </tr>
           `).join('')}
         </tbody>
@@ -92,6 +106,15 @@ async function loadRuns(container: HTMLElement, jobId: string) {
         } catch (err) {
           alert(`Kill failed: ${err}`);
         }
+      });
+    });
+
+    wrap.querySelectorAll('.logs-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const runId = btn.getAttribute('data-run')!;
+        const state = btn.getAttribute('data-state')!;
+        openLogs(container, runId, state);
       });
     });
   } catch (err) {
@@ -186,6 +209,39 @@ function showMessage(container: HTMLElement, message: string, type: 'success' | 
   el.textContent = message;
   container.prepend(el);
   setTimeout(() => el.remove(), 5000);
+}
+
+function openLogs(container: HTMLElement, runId: string, state: string) {
+  const section = container.querySelector('#log-section') as HTMLElement;
+  const mount = container.querySelector('#log-viewer-mount') as HTMLElement;
+
+  if (activeLogViewer) {
+    activeLogViewer.disconnect();
+  }
+
+  section.hidden = false;
+  activeLogViewer = new LogViewer(mount);
+  activeLogViewer.render();
+
+  if (['PENDING', 'RUNNING'].includes(state)) {
+    activeLogViewer.connect(runId);
+  } else {
+    api.getRunStatus(runId).then(status => {
+      if (status.error) {
+        activeLogViewer!.loadStatic(status.error);
+      } else {
+        activeLogViewer!.loadStatic('(no stored logs)');
+      }
+    }).catch(() => {
+      activeLogViewer!.loadStatic('(failed to load logs)');
+    });
+  }
+
+  section.scrollIntoView({ behavior: 'smooth' });
+}
+
+function isRunning(r: Run): boolean {
+  return r.state === 'RUNNING';
 }
 
 function canKill(r: Run): boolean {

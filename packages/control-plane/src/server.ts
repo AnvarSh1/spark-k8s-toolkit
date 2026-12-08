@@ -16,6 +16,7 @@ import { registerClusterRoutes } from './routes/cluster.js';
 import { registerValidateRoute } from './routes/validate.js';
 import { RunTracker } from './jobs/tracker.js';
 import { registerRunStatusRoute } from './routes/run-status.js';
+import { registerSparkUiProxy } from './routes/spark-ui-proxy.js';
 
 export async function createServer(): Promise<{ app: FastifyInstance; config: Config; db: Db; repo: Repo; tracker: RunTracker }> {
   const config = loadConfig();
@@ -40,6 +41,7 @@ export async function createServer(): Promise<{ app: FastifyInstance; config: Co
 
   const tracker = new RunTracker(config, repo);
   registerRunStatusRoute(app, repo, tracker);
+  registerSparkUiProxy(app, repo, config);
 
   const __dirname = dirname(fileURLToPath(import.meta.url));
   const consoleDist = resolve(__dirname, '../../console/dist');
