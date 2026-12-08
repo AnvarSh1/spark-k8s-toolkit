@@ -52,7 +52,9 @@ kind load docker-image "tuyere/control-plane:$IMAGE_TAG" --name "$CLUSTER_NAME"
 
 echo "=== Pulling and loading Spark image ==="
 docker pull --platform linux/amd64 "$SPARK_IMAGE" || true
-docker save "$SPARK_IMAGE" | kind load image-archive /dev/stdin --name "$CLUSTER_NAME"
+docker save "$SPARK_IMAGE" -o /tmp/spark-image.tar
+docker exec -i "$CLUSTER_NAME-control-plane" ctr --namespace=k8s.io images import --digests --snapshotter=overlayfs - < /tmp/spark-image.tar
+rm -f /tmp/spark-image.tar
 
 echo "=== Installing Helm chart ==="
 helm install tuyere helm/tuyere \
