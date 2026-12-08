@@ -5,6 +5,8 @@ import math
 from spark_k8s_toolkit.formatter import generate_config_snippet, generate_yaml_snippet
 from spark_k8s_toolkit.types import (
     CalculatorInput,
+    CostInput,
+    CostResult,
     JobType,
     PackingResult,
     Recommendation,
@@ -238,6 +240,50 @@ def build_explanation(inp: CalculatorInput, overhead_mib: int, pod_memory_mib: i
             f"Wasted per node: {wasted_cpu:.2f} vCPU, {wasted_memory_mib} MiB memory"
         ),
     }
+
+
+def calculate_cost(
+    packing: PackingResult,
+    cost_input: CostInput,
+    node_count: int,
+) -> CostResult:
+    if packing.executors_per_node <= 0:
+        return CostResult(
+            cost_per_node_hour=cost_input.node_price_per_hour,
+            cost_per_executor_hour=0,
+            total_node_hours=0,
+            total_cost=0,
+        )
+
+    cost_per_executor_hour = cost_input.node_price_per_hour / packing.executors_per_node
+    total_node_hours = node_count * cost_input.runtime_hours
+    total_cost = total_node_hours * cost_input.node_price_per_hour
+
+    spot_cost = None
+    spot_savings_pct = None
+    if cost_input.spot_price_per_hour is not None:
+        spot_cost = total_node_hours * cost_input.spot_price_per_hour
+        spot_savings_pct = ((total_cost - spot_cost) / total_cost * 100) if total_cost > 0 else 0
+
+    recommended_total_cost = None
+    recommended_savings_pct = None
+    if packing.recommendation and packing.recommendation.executors_per_node > 0:
+        executor_count = node_count * packing.executors_per_node
+        rec_nodes = calculate_nodes_needed(executor_count, packing.recommendation.executors_per_node)
+        recommended_total_cost = rec_nodes * cost_input.runtime_hours * cost_input.node_price_per_hour
+        if total_cost > 0:
+            recommended_savings_pct = (total_cost - recommended_total_cost) / total_cost * 100
+
+    return CostResult(
+        cost_per_node_hour=cost_input.node_price_per_hour,
+        cost_per_executor_hour=cost_per_executor_hour,
+        total_node_hours=total_node_hours,
+        total_cost=total_cost,
+        spot_cost=spot_cost,
+        spot_savings_pct=spot_savings_pct,
+        recommended_total_cost=recommended_total_cost,
+        recommended_savings_pct=recommended_savings_pct,
+    )
 
 
 def calculate(inp: CalculatorInput) -> PackingResult:

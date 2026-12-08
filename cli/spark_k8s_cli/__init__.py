@@ -4,10 +4,11 @@ import argparse
 import json
 import sys
 
-from spark_k8s_toolkit import calculate
+from spark_k8s_toolkit import calculate, calculate_cost
 from spark_k8s_toolkit.presets import PRESETS, get_preset
 from spark_k8s_toolkit.types import (
     CalculatorInput,
+    CostInput,
     DynamicAllocationConfig,
     ExecutorConfig,
     NodeSpec,
@@ -48,6 +49,11 @@ def build_parser() -> argparse.ArgumentParser:
     dynamic.add_argument("--min-executors", type=int, help="Min executors")
     dynamic.add_argument("--initial-executors", type=int, help="Initial executors")
     dynamic.add_argument("--max-executors", type=int, help="Max executors")
+
+    cost = p.add_argument_group("cost estimation")
+    cost.add_argument("--node-price", type=float, help="On-demand price per node-hour ($)")
+    cost.add_argument("--spot-price", type=float, help="Spot price per node-hour ($)")
+    cost.add_argument("--runtime-hours", type=float, default=1.0, help="Expected job runtime in hours (default: 1)")
 
     p.add_argument("--json", dest="json_output", action="store_true", help="Output as JSON")
     p.add_argument("--list-presets", action="store_true", help="List available instance presets")
@@ -96,6 +102,18 @@ def print_table(result, inp: CalculatorInput) -> None:
         print("── Recommendation ───────────────────────────────")
         print(f"  {result.recommendation.explanation}")
 
+    if result.cost:
+        c = result.cost
+        print()
+        print("── Cost Breakdown ───────────────────────────────")
+        print(f"  Total Cost (On-Demand): ${c.total_cost:.2f}")
+        print(f"  Cost per Executor-Hour: ${c.cost_per_executor_hour:.4f}")
+        print(f"  Total Node-Hours:       {c.total_node_hours:.1f}")
+        if c.spot_cost is not None and c.spot_savings_pct is not None:
+            print(f"  Spot Cost:              ${c.spot_cost:.2f} ({c.spot_savings_pct:.1f}% savings)")
+        if c.recommended_total_cost is not None and c.recommended_savings_pct is not None:
+            print(f"  Cost w/ Recommendation: ${c.recommended_total_cost:.2f} ({c.recommended_savings_pct:.1f}% savings)")
+
     print()
     print("── Spark Config ─────────────────────────────────")
     print(result.config_snippet)
@@ -127,6 +145,15 @@ def print_json(result) -> None:
         "explanation": result.explanation,
         "config_snippet": result.config_snippet,
         "yaml_snippet": result.yaml_snippet,
+        "cost": {
+            "total_cost": result.cost.total_cost,
+            "cost_per_executor_hour": result.cost.cost_per_executor_hour,
+            "total_node_hours": result.cost.total_node_hours,
+            "spot_cost": result.cost.spot_cost,
+            "spot_savings_pct": result.cost.spot_savings_pct,
+            "recommended_total_cost": result.cost.recommended_total_cost,
+            "recommended_savings_pct": result.cost.recommended_savings_pct,
+        } if result.cost else None,
     }
     print(json.dumps(data, indent=2))
 
@@ -194,6 +221,15 @@ def main() -> None:
     )
 
     result = calculate(inp)
+
+    if args.node_price is not None:
+        cost_input = CostInput(
+            node_price_per_hour=args.node_price,
+            spot_price_per_hour=args.spot_price,
+            runtime_hours=args.runtime_hours,
+        )
+        node_count = result.nodes_needed or result.nodes_at_peak or 1
+        result.cost = calculate_cost(result, cost_input, node_count)
 
     if args.json_output:
         print_json(result)

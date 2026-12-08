@@ -1,5 +1,7 @@
 import type {
   CalculatorInput,
+  CostInput,
+  CostResult,
   JobType,
   PackingResult,
   Recommendation,
@@ -323,6 +325,54 @@ function buildExplanation(
     pod_memory: `Pod memory request = ${parts.join(' + ')} = ${podMemoryMib} MiB`,
     packing: `Executors per node = min(floor(${allocCpu} vCPU / ${inp.executor.cores} cores), floor(${allocMem} MiB / ${podMemoryMib} MiB)) = min(${Math.floor(allocCpu * 1000 / (inp.executor.cores * 1000))}, ${Math.floor(allocMem / podMemoryMib)}) = ${executorsPerNode}`,
     waste: `Wasted per node: ${wastedCpu.toFixed(2)} vCPU, ${wastedMemoryMib} MiB memory`,
+  };
+}
+
+export function calculateCost(
+  packing: PackingResult,
+  costInput: CostInput,
+  nodeCount: number,
+): CostResult {
+  if (packing.executorsPerNode <= 0) {
+    return {
+      costPerNodeHour: costInput.nodePricePerHour,
+      costPerExecutorHour: 0,
+      totalNodeHours: 0,
+      totalCost: 0,
+    };
+  }
+
+  const costPerExecutorHour = costInput.nodePricePerHour / packing.executorsPerNode;
+  const totalNodeHours = nodeCount * costInput.runtimeHours;
+  const totalCost = totalNodeHours * costInput.nodePricePerHour;
+
+  let spotCost: number | undefined;
+  let spotSavingsPct: number | undefined;
+  if (costInput.spotPricePerHour !== undefined) {
+    spotCost = totalNodeHours * costInput.spotPricePerHour;
+    spotSavingsPct = totalCost > 0 ? ((totalCost - spotCost) / totalCost) * 100 : 0;
+  }
+
+  let recommendedTotalCost: number | undefined;
+  let recommendedSavingsPct: number | undefined;
+  if (packing.recommendation && packing.recommendation.executorsPerNode > 0) {
+    const executorCount = nodeCount * packing.executorsPerNode;
+    const recNodes = calculateNodesNeeded(executorCount, packing.recommendation.executorsPerNode);
+    recommendedTotalCost = recNodes * costInput.runtimeHours * costInput.nodePricePerHour;
+    if (totalCost > 0) {
+      recommendedSavingsPct = ((totalCost - recommendedTotalCost) / totalCost) * 100;
+    }
+  }
+
+  return {
+    costPerNodeHour: costInput.nodePricePerHour,
+    costPerExecutorHour,
+    totalNodeHours,
+    totalCost,
+    spotCost,
+    spotSavingsPct,
+    recommendedTotalCost,
+    recommendedSavingsPct,
   };
 }
 

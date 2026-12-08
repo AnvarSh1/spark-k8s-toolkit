@@ -1,7 +1,9 @@
-from spark_k8s_toolkit.calculator import calculate
+from spark_k8s_toolkit.calculator import calculate, calculate_cost
 from spark_k8s_toolkit.types import (
     AllocationMode,
     CalculatorInput,
+    CostInput,
+    CostResult,
     DynamicAllocationConfig,
     ExecutorConfig,
     JobType,
@@ -13,8 +15,11 @@ from spark_k8s_toolkit.types import (
 
 __all__ = [
     "calculate",
+    "calculate_cost",
     "AllocationMode",
     "CalculatorInput",
+    "CostInput",
+    "CostResult",
     "DynamicAllocationConfig",
     "ExecutorConfig",
     "JobType",

@@ -50,6 +50,23 @@ export interface Recommendation {
   explanation: string;
 }
 
+export interface CostInput {
+  nodePricePerHour: number;
+  spotPricePerHour?: number;
+  runtimeHours: number;
+}
+
+export interface CostResult {
+  costPerNodeHour: number;
+  costPerExecutorHour: number;
+  totalNodeHours: number;
+  totalCost: number;
+  spotCost?: number;
+  spotSavingsPct?: number;
+  recommendedTotalCost?: number;
+  recommendedSavingsPct?: number;
+}
+
 export interface PackingResult {
   overheadMib: number;
   podMemoryMib: number;
@@ -63,4 +80,5 @@ export interface PackingResult {
   nodesNeeded: number | null;
   nodesAtPeak: number | null;
   explanation: Record<string, string>;
+  cost?: CostResult;
 }

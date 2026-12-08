@@ -4,6 +4,7 @@ import pytest
 
 from spark_k8s_toolkit.calculator import (
     calculate,
+    calculate_cost,
     calculate_nodes_needed,
     calculate_overhead,
     calculate_packing,
@@ -11,6 +12,7 @@ from spark_k8s_toolkit.calculator import (
 )
 from spark_k8s_toolkit.types import (
     CalculatorInput,
+    CostInput,
     DynamicAllocationConfig,
     ExecutorConfig,
     NodeSpec,
@@ -207,3 +209,54 @@ class TestCalculateIntegration:
         assert "pod_memory" in result.explanation
         assert "packing" in result.explanation
         assert "waste" in result.explanation
+
+
+class TestCalculateCost:
+    def _make_result(self, executors_per_node=3, nodes_needed=4, recommendation=None):
+        from spark_k8s_toolkit.types import PackingResult
+        return PackingResult(
+            overhead_mib=819,
+            pod_memory_mib=9011,
+            executors_per_node=executors_per_node,
+            wasted_cpu=0.92,
+            wasted_memory_mib=1451,
+            nodes_needed=nodes_needed,
+            recommendation=recommendation,
+        )
+
+    def test_basic_cost(self):
+        result = self._make_result()
+        cost_input = CostInput(node_price_per_hour=0.384, runtime_hours=2.0)
+        cost = calculate_cost(result, cost_input, node_count=4)
+        assert cost.cost_per_executor_hour == pytest.approx(0.384 / 3)
+        assert cost.total_node_hours == pytest.approx(8.0)
+        assert cost.total_cost == pytest.approx(8.0 * 0.384)
+        assert cost.spot_cost is None
+        assert cost.spot_savings_pct is None
+
+    def test_with_spot(self):
+        result = self._make_result()
+        cost_input = CostInput(node_price_per_hour=0.384, spot_price_per_hour=0.12, runtime_hours=1.0)
+        cost = calculate_cost(result, cost_input, node_count=4)
+        assert cost.spot_cost == pytest.approx(4 * 0.12)
+        assert cost.spot_savings_pct == pytest.approx((0.384 - 0.12) / 0.384 * 100)
+
+    def test_with_recommendation(self):
+        from spark_k8s_toolkit.types import Recommendation
+        rec = Recommendation(
+            executor_cores=2, executor_memory_mib=4096,
+            executors_per_node=7, wasted_cpu=0.1, wasted_memory_mib=100,
+            explanation="test",
+        )
+        result = self._make_result(executors_per_node=3, nodes_needed=4, recommendation=rec)
+        cost_input = CostInput(node_price_per_hour=0.384, runtime_hours=1.0)
+        cost = calculate_cost(result, cost_input, node_count=4)
+        assert cost.recommended_total_cost is not None
+        assert cost.recommended_total_cost < cost.total_cost
+
+    def test_zero_executors(self):
+        result = self._make_result(executors_per_node=0)
+        cost_input = CostInput(node_price_per_hour=0.384, runtime_hours=1.0)
+        cost = calculate_cost(result, cost_input, node_count=0)
+        assert cost.total_cost == 0
+        assert cost.cost_per_executor_hour == 0

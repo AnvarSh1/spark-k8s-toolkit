@@ -79,6 +79,25 @@ class Recommendation:
 
 
 @dataclass
+class CostInput:
+    node_price_per_hour: float
+    spot_price_per_hour: float | None = None
+    runtime_hours: float = 1.0
+
+
+@dataclass
+class CostResult:
+    cost_per_node_hour: float
+    cost_per_executor_hour: float
+    total_node_hours: float
+    total_cost: float
+    spot_cost: float | None = None
+    spot_savings_pct: float | None = None
+    recommended_total_cost: float | None = None
+    recommended_savings_pct: float | None = None
+
+
+@dataclass
 class PackingResult:
     overhead_mib: int
     pod_memory_mib: int
@@ -92,3 +111,4 @@ class PackingResult:
     nodes_needed: int | None = None
     nodes_at_peak: int | None = None
     explanation: dict[str, str] = field(default_factory=dict)
+    cost: CostResult | None = None

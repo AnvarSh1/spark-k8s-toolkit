@@ -1,6 +1,6 @@
-import { calculate } from './calculator';
+import { calculate, calculateCost } from './calculator';
 import { PRESETS } from './presets';
-import type { AllocationMode, CalculatorInput, DynamicAllocationConfig, JobType, SparkVersion } from './types';
+import type { AllocationMode, CalculatorInput, CostInput, DynamicAllocationConfig, JobType, SparkVersion } from './types';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -65,6 +65,24 @@ function readInputs(): CalculatorInput {
     allocationMode,
     executorCount,
     dynamicConfig,
+  };
+}
+
+function readCostInput(): CostInput | undefined {
+  const priceVal = $<HTMLInputElement>('node-price').value;
+  if (!priceVal) return undefined;
+  const nodePricePerHour = parseFloat(priceVal);
+  if (isNaN(nodePricePerHour) || nodePricePerHour <= 0) return undefined;
+
+  const spotVal = $<HTMLInputElement>('spot-price').value;
+  const spotPricePerHour = spotVal ? parseFloat(spotVal) : undefined;
+
+  const runtimeHours = parseFloat($<HTMLInputElement>('runtime-hours').value) || 1;
+
+  return {
+    nodePricePerHour,
+    spotPricePerHour: spotPricePerHour && !isNaN(spotPricePerHour) ? spotPricePerHour : undefined,
+    runtimeHours,
   };
 }
 
@@ -135,6 +153,38 @@ function renderResults(inp: CalculatorInput) {
   // Snippets
   $('config-snippet').textContent = result.configSnippet;
   $('yaml-snippet').textContent = result.yamlSnippet;
+
+  // Cost
+  const costCard = $('cost-card');
+  const costGrid = $('cost-grid');
+  const costInput = readCostInput();
+  if (costInput && result.executorsPerNode > 0) {
+    const nodeCount = result.nodesNeeded ?? result.nodesAtPeak ?? 1;
+    const cost = calculateCost(result, costInput, nodeCount);
+
+    const costItems: { value: string; label: string }[] = [
+      { value: `$${cost.totalCost.toFixed(2)}`, label: 'Total Cost (On-Demand)' },
+      { value: `$${cost.costPerExecutorHour.toFixed(4)}`, label: 'Cost / Executor-Hour' },
+      { value: cost.totalNodeHours.toFixed(1), label: 'Total Node-Hours' },
+    ];
+    if (cost.spotCost !== undefined && cost.spotSavingsPct !== undefined) {
+      costItems.push({ value: `$${cost.spotCost.toFixed(2)}`, label: 'Spot Cost' });
+      costItems.push({ value: `${cost.spotSavingsPct.toFixed(1)}%`, label: 'Spot Savings' });
+    }
+    if (cost.recommendedTotalCost !== undefined && cost.recommendedSavingsPct !== undefined) {
+      costItems.push({ value: `$${cost.recommendedTotalCost.toFixed(2)}`, label: 'Cost w/ Recommendation' });
+    }
+
+    costCard.style.display = 'block';
+    costGrid.innerHTML = costItems.map(i => `
+      <div class="result-item">
+        <div class="value">${i.value}</div>
+        <div class="label">${i.label}</div>
+      </div>
+    `).join('');
+  } else {
+    costCard.style.display = 'none';
+  }
 }
 
 function escapeHtml(s: string): string {
@@ -164,6 +214,12 @@ function syncUrl(inp: CalculatorInput) {
     params.set('dinit', String(inp.dynamicConfig.initialExecutors));
     params.set('dmax', String(inp.dynamicConfig.maxExecutors));
   }
+  const nodePrice = $<HTMLInputElement>('node-price').value;
+  if (nodePrice) params.set('np', nodePrice);
+  const spotPrice = $<HTMLInputElement>('spot-price').value;
+  if (spotPrice) params.set('sp', spotPrice);
+  const runtimeHours = $<HTMLInputElement>('runtime-hours').value;
+  if (runtimeHours && runtimeHours !== '1') params.set('rh', runtimeHours);
   history.replaceState(null, '', '?' + params.toString());
 }
 
@@ -197,6 +253,9 @@ function loadFromUrl() {
   setVal('min-executors', 'dmin');
   setVal('initial-executors', 'dinit');
   setVal('max-executors', 'dmax');
+  setVal('node-price', 'np');
+  setVal('spot-price', 'sp');
+  setVal('runtime-hours', 'rh');
 }
 
 function handlePresetChange() {

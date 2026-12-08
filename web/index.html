@@ -430,6 +430,26 @@
       </div>
     </div>
 
+    <div class="card">
+      <h2>Cost Estimation (Optional)</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="node-price">Node Price ($/hr)</label>
+          <input type="number" id="node-price" placeholder="e.g. 0.192" min="0" step="0.001">
+          <div class="hint">Your on-demand price per node-hour</div>
+        </div>
+        <div class="form-group">
+          <label for="spot-price">Spot Price ($/hr)</label>
+          <input type="number" id="spot-price" placeholder="Optional" min="0" step="0.001">
+          <div class="hint">Compare on-demand vs spot savings</div>
+        </div>
+        <div class="form-group">
+          <label for="runtime-hours">Expected Runtime (hours)</label>
+          <input type="number" id="runtime-hours" value="1" min="0.1" step="0.5">
+        </div>
+      </div>
+    </div>
+
     <div class="card static-fields">
       <h2>Static Allocation</h2>
       <div class="form-grid">
@@ -476,6 +496,11 @@
     <div id="recommendation-card" class="card" style="display:none">
       <h2>Recommendation</h2>
       <div class="recommendation" id="recommendation-text"></div>
+    </div>
+
+    <div id="cost-card" class="card" style="display:none">
+      <h2>Cost Breakdown</h2>
+      <div class="results-grid" id="cost-grid" aria-live="polite"></div>
     </div>
 
     <div class="card">
