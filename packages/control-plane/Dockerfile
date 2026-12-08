@@ -18,7 +18,6 @@ RUN cd console && npm ci
 
 COPY packages/console/tsconfig.json packages/console/vite.config.ts packages/console/index.html ./console/
 COPY packages/console/src ./console/src
-COPY packages/console/public ./console/public
 RUN cd console && npx vite build
 
 FROM node:22-alpine
