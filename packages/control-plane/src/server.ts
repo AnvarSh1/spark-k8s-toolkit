@@ -10,8 +10,10 @@ import { registerTemplateRoutes } from './routes/templates.js';
 import { registerScheduleRoutes } from './routes/schedules.js';
 import { registerClusterRoutes } from './routes/cluster.js';
 import { registerValidateRoute } from './routes/validate.js';
+import { RunTracker } from './jobs/tracker.js';
+import { registerRunStatusRoute } from './routes/run-status.js';
 
-export async function createServer(): Promise<{ app: FastifyInstance; config: Config; db: Db; repo: Repo }> {
+export async function createServer(): Promise<{ app: FastifyInstance; config: Config; db: Db; repo: Repo; tracker: RunTracker }> {
   const config = loadConfig();
   const db = createDb(config.dbPath);
   const repo = new Repo(db);
@@ -32,13 +34,17 @@ export async function createServer(): Promise<{ app: FastifyInstance; config: Co
   registerClusterRoutes(app, config);
   registerValidateRoute(app);
 
-  return { app, config, db, repo };
+  const tracker = new RunTracker(config, repo);
+  registerRunStatusRoute(app, repo, tracker);
+
+  return { app, config, db, repo, tracker };
 }
 
 async function main() {
-  const { app, config } = await createServer();
+  const { app, config, tracker } = await createServer();
 
   try {
+    tracker.start();
     await app.listen({ port: config.port, host: config.host });
     console.log(`${BRAND.name} control plane listening on http://${config.host}:${config.port}`);
   } catch (err) {

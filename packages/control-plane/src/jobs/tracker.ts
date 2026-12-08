@@ -1,0 +1,101 @@
+import type { Config } from '../config.js';
+import type { Repo, RunRow } from '../db/repo.js';
+import { podPhaseToState, type RunState } from './submit.js';
+
+export interface TrackerOptions {
+  pollIntervalMs?: number;
+  getPodPhase?: (config: Config, namespace: string, podName: string) => Promise<string | undefined>;
+}
+
+export class RunTracker {
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private readonly pollMs: number;
+  private readonly getPodPhase: TrackerOptions['getPodPhase'];
+  private listeners = new Map<string, Set<(state: RunState) => void>>();
+
+  constructor(
+    private config: Config,
+    private repo: Repo,
+    options: TrackerOptions = {},
+  ) {
+    this.pollMs = options.pollIntervalMs ?? 5000;
+    this.getPodPhase = options.getPodPhase;
+  }
+
+  start(): void {
+    if (this.timer) return;
+    this.timer = setInterval(() => this.poll(), this.pollMs);
+  }
+
+  stop(): void {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  onStateChange(runId: string, callback: (state: RunState) => void): () => void {
+    if (!this.listeners.has(runId)) {
+      this.listeners.set(runId, new Set());
+    }
+    this.listeners.get(runId)!.add(callback);
+    return () => {
+      this.listeners.get(runId)?.delete(callback);
+    };
+  }
+
+  async poll(): Promise<void> {
+    const activeRuns = this.repo.getActiveRuns();
+
+    for (const run of activeRuns) {
+      if (!run.driver_pod) continue;
+
+      const job = this.repo.getJob(run.job_id);
+      if (!job) continue;
+
+      try {
+        let phase: string | undefined;
+        if (this.getPodPhase) {
+          phase = await this.getPodPhase(this.config, job.namespace, run.driver_pod);
+        } else {
+          const { getPodPhase: realGetPodPhase } = await import('../k8s/client.js');
+          phase = await realGetPodPhase(this.config, job.namespace, run.driver_pod);
+        }
+
+        const newState = podPhaseToState(phase);
+        if (newState !== run.state) {
+          this.transitionRun(run, newState);
+        }
+      } catch {
+        // Pod query failed — skip this tick, retry next poll
+      }
+    }
+
+    // Clean up listeners for finished runs
+    for (const [runId] of this.listeners) {
+      const run = this.repo.getRun(runId);
+      if (run && isTerminal(run.state)) {
+        this.listeners.delete(runId);
+      }
+    }
+  }
+
+  private transitionRun(run: RunRow, newState: RunState): void {
+    const updates: Partial<Pick<RunRow, 'state' | 'finished_at'>> = { state: newState };
+    if (isTerminal(newState)) {
+      updates.finished_at = new Date().toISOString();
+    }
+    this.repo.updateRun(run.id, updates);
+
+    const callbacks = this.listeners.get(run.id);
+    if (callbacks) {
+      for (const cb of callbacks) {
+        cb(newState);
+      }
+    }
+  }
+}
+
+function isTerminal(state: string): boolean {
+  return state === 'SUCCEEDED' || state === 'FAILED' || state === 'KILLED';
+}
