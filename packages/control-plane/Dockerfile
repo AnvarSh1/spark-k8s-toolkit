@@ -57,6 +57,10 @@ COPY --from=build /opt/spark /opt/spark
 ENV SPARK_HOME=/opt/spark
 ENV PATH="${SPARK_HOME}/bin:${PATH}"
 
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends python3 make g++ && \
+    rm -rf /var/lib/apt/lists/*
+
 RUN groupadd -r tuyere && useradd -r -g tuyere tuyere
 
 WORKDIR /app
@@ -64,7 +68,7 @@ WORKDIR /app
 COPY --from=build /build/packages/control-plane/package.json ./
 COPY --from=build /build/packages/shared/dist ./node_modules/@tuyere/shared/dist
 COPY --from=build /build/packages/shared/package.json ./node_modules/@tuyere/shared/package.json
-RUN npm install --omit=dev --ignore-scripts
+RUN npm install --omit=dev && rm -rf /root/.npm
 
 COPY --from=build /build/packages/control-plane/dist ./dist
 COPY --from=build /build/packages/control-plane/src/db/schema.sql ./dist/db/schema.sql
