@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { lintConfig, applyFixes, type LintFinding } from '../linter.js';
+import { lintConfig, applyFixes, type LintFinding } from '@tuyere/shared';
 
 export function registerValidateRoute(app: FastifyInstance) {
   app.post<{

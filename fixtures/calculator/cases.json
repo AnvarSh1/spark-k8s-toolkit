@@ -1,0 +1,97 @@
+[
+  {
+    "name": "basic-jvm-static",
+    "input": {
+      "node": {
+        "vcpu": 8,
+        "memoryMib": 32768,
+        "allocatableCpu": 7.92,
+        "allocatableMemoryMib": 31484
+      },
+      "executor": {
+        "cores": 4,
+        "memoryMib": 8192,
+        "offHeapMib": 0,
+        "pysparkMemoryMib": 0
+      },
+      "sparkVersion": "3.x",
+      "jobType": "jvm",
+      "allocationMode": "static",
+      "executorCount": 20
+    },
+    "expected": {
+      "overheadMib": 820,
+      "podMemoryMib": 9012,
+      "executorsPerNode": 1,
+      "wastedCpu": 3.92,
+      "wastedMemoryMib": 22472,
+      "nodesNeeded": 20,
+      "nodesAtPeak": null
+    }
+  },
+  {
+    "name": "pyspark-with-overhead",
+    "input": {
+      "node": {
+        "vcpu": 16,
+        "memoryMib": 65536,
+        "allocatableCpu": 15.92,
+        "allocatableMemoryMib": 64220
+      },
+      "executor": {
+        "cores": 2,
+        "memoryMib": 4096,
+        "overheadFactor": 0.5,
+        "offHeapMib": 0,
+        "pysparkMemoryMib": 512
+      },
+      "sparkVersion": "3.x",
+      "jobType": "pyspark",
+      "allocationMode": "static",
+      "executorCount": 50
+    },
+    "expected": {
+      "overheadMib": 2048,
+      "podMemoryMib": 6656,
+      "executorsPerNode": 7,
+      "wastedCpu": 1.92,
+      "wastedMemoryMib": 17628,
+      "nodesNeeded": 8,
+      "nodesAtPeak": null
+    }
+  },
+  {
+    "name": "dynamic-allocation",
+    "input": {
+      "node": {
+        "vcpu": 4,
+        "memoryMib": 16384,
+        "allocatableCpu": 3.92,
+        "allocatableMemoryMib": 15164
+      },
+      "executor": {
+        "cores": 2,
+        "memoryMib": 4096,
+        "offHeapMib": 0,
+        "pysparkMemoryMib": 0
+      },
+      "sparkVersion": "4.x",
+      "jobType": "jvm",
+      "allocationMode": "dynamic",
+      "dynamicConfig": {
+        "minExecutors": 2,
+        "initialExecutors": 5,
+        "maxExecutors": 20
+      }
+    },
+    "expected": {
+      "overheadMib": 410,
+      "podMemoryMib": 4506,
+      "executorsPerNode": 1,
+      "wastedCpu": 1.92,
+      "wastedMemoryMib": 10658,
+      "nodesNeeded": null,
+      "nodesAtPeak": 20
+    }
+  }
+]

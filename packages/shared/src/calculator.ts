@@ -7,8 +7,8 @@ import type {
   Recommendation,
   SparkVersion,
   Warning,
-} from './types';
-import { getDocsUrl, getVersionInfo } from './versions';
+} from './types.js';
+import { getDocsUrl, getVersionInfo } from './versions.js';
 
 export function calculateOverhead(
   executorMemoryMib: number,

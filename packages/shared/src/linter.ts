@@ -1,4 +1,3 @@
-// Linter ported from web/src/linter.ts — single source for the control plane.
 // Extends LintFinding with an optional structured fix.
 
 export interface LintFinding {
@@ -401,6 +400,13 @@ export function parseSparkConfig(text: string): Record<string, string> {
     }
   }
   return config;
+}
+
+export function detectJobTypeFromConfig(text: string): string | null {
+  const lower = text.toLowerCase();
+  if (lower.includes('type: python') || lower.includes('type: pyspark')) return 'pyspark';
+  if (lower.includes('.py') && (text.includes('mainApplicationFile') || text.includes('main-application-file'))) return 'pyspark';
+  return null;
 }
 
 export function applyFixes(

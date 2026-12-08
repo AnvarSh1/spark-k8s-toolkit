@@ -4,21 +4,28 @@ FROM node:22-slim AS build
 
 WORKDIR /build
 
-# Control plane
-COPY packages/control-plane/package.json packages/control-plane/package-lock.json ./control-plane/
-RUN cd control-plane && npm ci --ignore-scripts
+# Root workspace config + all package.json files
+COPY package.json ./
+COPY packages/shared/package.json ./packages/shared/
+COPY packages/control-plane/package.json ./packages/control-plane/
+COPY packages/console/package.json ./packages/console/
 
-COPY packages/control-plane/tsconfig.json ./control-plane/
-COPY packages/control-plane/src ./control-plane/src
-RUN cd control-plane && npx tsc
+RUN npm install --workspaces --ignore-scripts
+
+# Shared package (must build first)
+COPY packages/shared/tsconfig.json ./packages/shared/
+COPY packages/shared/src ./packages/shared/src
+RUN cd packages/shared && npx tsc
+
+# Control plane
+COPY packages/control-plane/tsconfig.json ./packages/control-plane/
+COPY packages/control-plane/src ./packages/control-plane/src
+RUN cd packages/control-plane && npx tsc
 
 # Console
-COPY packages/console/package.json packages/console/package-lock.json ./console/
-RUN cd console && npm ci
-
-COPY packages/console/tsconfig.json packages/console/vite.config.ts packages/console/index.html ./console/
-COPY packages/console/src ./console/src
-RUN cd console && npx vite build
+COPY packages/console/tsconfig.json packages/console/vite.config.ts packages/console/index.html ./packages/console/
+COPY packages/console/src ./packages/console/src
+RUN cd packages/console && npx vite build
 
 # Spark distribution
 # Spark 4.0 supports Java 17 and 21 (https://spark.apache.org/docs/4.0.0/#downloading).
@@ -54,12 +61,14 @@ RUN groupadd -r tuyere && useradd -r -g tuyere tuyere
 
 WORKDIR /app
 
-COPY --from=build /build/control-plane/package.json /build/control-plane/package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts
+COPY --from=build /build/packages/control-plane/package.json ./
+COPY --from=build /build/packages/shared/dist ./node_modules/@tuyere/shared/dist
+COPY --from=build /build/packages/shared/package.json ./node_modules/@tuyere/shared/package.json
+RUN npm install --omit=dev --ignore-scripts
 
-COPY --from=build /build/control-plane/dist ./dist
-COPY --from=build /build/control-plane/src/db/schema.sql ./dist/db/schema.sql
-COPY --from=build /build/console/dist ./console-dist
+COPY --from=build /build/packages/control-plane/dist ./dist
+COPY --from=build /build/packages/control-plane/src/db/schema.sql ./dist/db/schema.sql
+COPY --from=build /build/packages/console/dist ./console-dist
 
 ENV NODE_ENV=production
 ENV TUYERE_PORT=8420

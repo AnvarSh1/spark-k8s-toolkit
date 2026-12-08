@@ -1,0 +1,96 @@
+[
+  {
+    "name": "cores-too-high",
+    "config": {
+      "spark.executor.cores": "8"
+    },
+    "sparkVersion": "3.x",
+    "jobType": "jvm",
+    "expectedRules": [
+      "cores-too-high"
+    ],
+    "actualFindings": [
+      {
+        "rule": "cores-too-high",
+        "severity": "warning",
+        "hasFix": true
+      },
+      {
+        "rule": "no-driver-memory",
+        "severity": "info",
+        "hasFix": true
+      },
+      {
+        "rule": "no-request-cores",
+        "severity": "info",
+        "hasFix": false
+      }
+    ]
+  },
+  {
+    "name": "pyspark-low-overhead",
+    "config": {
+      "spark.executor.memory": "8g",
+      "spark.executor.memoryOverheadFactor": "0.1"
+    },
+    "sparkVersion": "3.x",
+    "jobType": "pyspark",
+    "expectedRules": [
+      "pyspark-low-overhead"
+    ],
+    "actualFindings": [
+      {
+        "rule": "pyspark-low-overhead",
+        "severity": "warning",
+        "hasFix": true
+      },
+      {
+        "rule": "no-driver-memory",
+        "severity": "info",
+        "hasFix": true
+      }
+    ]
+  },
+  {
+    "name": "dynamic-no-shuffle",
+    "config": {
+      "spark.dynamicAllocation.enabled": "true"
+    },
+    "sparkVersion": "3.x",
+    "jobType": "jvm",
+    "expectedRules": [
+      "dynamic-no-shuffle",
+      "no-decommission"
+    ],
+    "actualFindings": [
+      {
+        "rule": "dynamic-no-shuffle",
+        "severity": "error",
+        "hasFix": true
+      },
+      {
+        "rule": "no-decommission",
+        "severity": "info",
+        "hasFix": true
+      },
+      {
+        "rule": "no-driver-memory",
+        "severity": "info",
+        "hasFix": true
+      }
+    ]
+  },
+  {
+    "name": "clean-config",
+    "config": {
+      "spark.executor.cores": "4",
+      "spark.executor.memory": "8g",
+      "spark.driver.memory": "2g",
+      "spark.kubernetes.executor.request.cores": "4"
+    },
+    "sparkVersion": "3.x",
+    "jobType": "jvm",
+    "expectedRules": [],
+    "actualFindings": []
+  }
+]
