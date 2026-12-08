@@ -116,12 +116,15 @@ def test_pyspark_memory_on_pyspark_ok(self):
 cd core && pytest tests/test_linter.py -v
 ```
 
-**4. Mirror the rule in TypeScript** (`web/src/linter.ts`) with identical logic.
+**4. Mirror the rule in TypeScript** (`packages/shared/src/linter.ts`) with identical logic.
 
-**5. Build the web app** to verify no type errors:
+**5. Add a golden fixture** in `fixtures/linter/cases.json` so both implementations are tested against the same expected output.
+
+**6. Build and test:**
 
 ```bash
-cd web && npm run build
+cd packages/shared && npx vitest run  # golden fixture tests
+cd web && npm run build               # verify no type errors
 ```
 
 ## What Makes a Good Pull Request
@@ -129,7 +132,7 @@ cd web && npm run build
 - **One rule or fix per PR.** Small, focused changes are easier to review.
 - **Include a unit test** that covers both the trigger and the happy path.
 - **Link to the Spark docs** section that supports the rule. If there is no docs backing, explain why and label it as a heuristic.
-- **Mirror both implementations** — if you change the Python linter, update the TypeScript port too. The control-plane linter (`packages/control-plane/src/linter.ts`) is a port of the web linter with added structured fix support — keep all three in sync.
+- **Mirror both implementations** — if you change the Python linter, update the shared TypeScript package too (`packages/shared/src/linter.ts`). Both `web/` and `packages/control-plane/` import from `@tuyere/shared`. Run the golden fixture tests to confirm parity: `cd packages/shared && npx vitest run` and `cd core && pytest tests/test_golden_fixtures.py -v`.
 - **Verify claims** — if your rule references specific Spark version behavior, link to the docs. If you cannot confirm the exact version, set `unverified: true` in the property registry and add an entry to `docs/VERIFY.md`.
 
 ## Control Plane and Console
@@ -140,16 +143,20 @@ The control plane (`packages/control-plane`) is a Fastify + SQLite server. The c
 
 ```bash
 cd packages/control-plane
-npm test                    # all 47 tests
+npm test                    # all 62 tests
 npx vitest run -t "submit"  # run tests matching "submit"
 ```
 
 ### Key files
 
+- `packages/shared/` — shared TypeScript package (`@tuyere/shared`): linter, calculator, types, versions, presets. Used by both `web/` and `packages/control-plane/`.
 - `src/jobs/arg-builder.ts` — **security-critical**: regex validation for spark-submit arguments. All user input passes through Zod + regex before reaching the child process.
-- `src/linter.ts` — port of `web/src/linter.ts` with structured fix support. Keep in sync.
+- `src/middleware/security.ts` — Host validation, bearer token auth, constant-time comparison.
+- `src/routes/spark-ui-proxy.ts` — Spark UI reverse proxy with CRLF injection and path traversal protection.
+- `src/routes/validate.ts` — config validation endpoint, imports linter from `@tuyere/shared`.
 - `src/jobs/tracker.ts` — RunTracker polls K8s pod phase. Accepts injectable `getPodPhase` for unit tests.
 - `test/fake-spark-submit.sh` — shell script simulating spark-submit for tests without a real cluster.
+- `fixtures/` — golden fixture files shared between Python and TypeScript parity tests.
 
 ### Docker and Helm
 

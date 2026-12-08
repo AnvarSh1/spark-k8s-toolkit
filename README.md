@@ -209,13 +209,24 @@ npm install
 npm run dev    # dev server at localhost:8420
 
 # Environment config
-TUYERE_PORT=8420           # server port
-TUYERE_DB_PATH=./tuyere.db # SQLite database path
-TUYERE_NAMESPACE=default   # default K8s namespace
-TUYERE_KUBE_CONTEXT=       # optional kubeconfig context
+TUYERE_PORT=8420             # server port
+TUYERE_DB_PATH=./tuyere.db   # SQLite database path
+TUYERE_NAMESPACE=default     # default K8s namespace
+TUYERE_KUBE_CONTEXT=         # optional kubeconfig context
+TUYERE_AUTH_TOKEN=           # optional bearer token for API auth
+TUYERE_ALLOWED_HOSTS=        # extra allowed Host header values (comma-separated)
 ```
 
 No telemetry, no cloud accounts, no external services. Talks directly to your cluster via kubeconfig.
+
+### Security Model
+
+The control plane is designed for **single-user or small-team use** behind a firewall or port-forward. It is not a multi-tenant platform.
+
+- **Same-origin only** — the console is served by the control plane server. No CORS in production. Dev mode allows only localhost origins.
+- **Host validation** — rejects requests with unexpected Host headers (DNS rebinding protection). Configure `TUYERE_ALLOWED_HOSTS` for ingress hostnames.
+- **Optional bearer token** — set `TUYERE_AUTH_TOKEN` to require authentication on all API routes except `/api/health`. The console prompts for the token and stores it in `sessionStorage`. This is a **shared secret**, not multi-user auth.
+- **Recommended access** — use `kubectl port-forward` for local access, or an authenticated ingress (e.g., OAuth2 proxy) for remote access. Do not expose the control plane directly to the internet.
 
 ### Try It Locally
 
@@ -230,21 +241,26 @@ cd packages/console && npm install && npm run dev
 # Open http://localhost:8421
 ```
 
-**With kind** — full end-to-end including cluster features:
+**With kind** — full end-to-end with real Spark job submission:
 
 ```bash
 # Install kind: brew install kind (macOS) or https://kind.sigs.k8s.io
 kind create cluster --name tuyere-dev
 
-# Build and load image
+# Build and load control plane image
 docker build -f packages/control-plane/Dockerfile -t tuyere/control-plane:dev .
 kind load docker-image tuyere/control-plane:dev --name tuyere-dev
 
-# Deploy with Helm
+# Load Spark image for driver/executor pods
+docker pull apache/spark:4.0.0
+kind load docker-image apache/spark:4.0.0 --name tuyere-dev
+
+# Deploy with Helm (creates driver SA + RBAC)
 helm install tuyere helm/tuyere \
   --set image.tag=dev \
   --set image.pullPolicy=Never \
-  --set config.sparkSubmitPath=/usr/bin/false \
+  --set rbac.clusterNodes=true \
+  --set sparkDriver.serviceAccount.create=true \
   --wait
 
 # Access the console
@@ -252,40 +268,10 @@ kubectl port-forward svc/tuyere-tuyere 8420:8420
 # Open http://localhost:8420
 ```
 
-**Submit real Spark jobs on kind** — run actual Spark workloads locally:
-
-```bash
-# 1. Create a kind cluster (skip if already running)
-kind create cluster --name tuyere-dev
-
-# 2. Download Spark (if you don't have it)
-curl -LO https://archive.apache.org/dist/spark/spark-3.5.3/spark-3.5.3-bin-hadoop3.tgz
-tar xzf spark-3.5.3-bin-hadoop3.tgz
-
-# 3. Load Spark image into kind so driver/executor pods can run
-docker pull apache/spark:3.5.3
-kind load docker-image apache/spark:3.5.3 --name tuyere-dev
-
-# 4. Create RBAC for Spark pods (needed for driver to manage executor pods)
-kubectl create serviceaccount spark
-kubectl create clusterrolebinding spark-role \
-  --clusterrole=edit --serviceaccount=default:spark
-
-# 5. Run the control plane locally (uses your kubeconfig)
-cd packages/control-plane
-TUYERE_SPARK_SUBMIT_PATH=$PWD/../../spark-3.5.3-bin-hadoop3/bin/spark-submit \
-TUYERE_KUBE_CONTEXT=kind-tuyere-dev \
-npm run dev
-
-# 6. In another terminal, run the console
-cd packages/console && npm run dev
-# Open http://localhost:8421
-```
-
 Create a job in the console with:
-- **Image**: `apache/spark:3.5.3`
+- **Image**: `apache/spark:4.0.0`
 - **Main class**: `org.apache.spark.examples.SparkPi`
-- **Application file**: `local:///opt/spark/examples/jars/spark-examples_2.12-3.5.3.jar`
+- **Application file**: `local:///opt/spark/examples/jars/spark-examples_2.13-4.0.0.jar`
 - Add config `spark.kubernetes.authenticate.driver.serviceAccountName` = `spark`
 
 Hit Submit and watch the run state transition through the UI. Logs stream live from the driver pod.
@@ -299,14 +285,30 @@ Hit Submit and watch the run state transition through the UI. Logs stream live f
 ### Deployment
 
 ```bash
-# Build Docker image (from repo root)
-docker build -f packages/control-plane/Dockerfile -t tuyere/control-plane:latest .
-
-# Deploy with Helm
+# Option 1: Use the published image
 helm install tuyere helm/tuyere \
+  --set config.namespace=spark-jobs \
+  --set sparkDriver.serviceAccount.create=true
+
+# Option 2: Build your own image
+docker build -f packages/control-plane/Dockerfile -t tuyere/control-plane:latest .
+helm install tuyere helm/tuyere \
+  --set image.repository=tuyere/control-plane \
   --set image.tag=latest \
-  --set config.namespace=spark-jobs
+  --set image.pullPolicy=Never
+
+# Access the console safely via port-forward
+kubectl port-forward svc/tuyere-tuyere 8420:8420
 ```
+
+The Docker image includes Spark 4.0.0 and OpenJDK 17. The spark-submit version in the image should match the Spark version used in your job images. Set `SPARK_VERSION` build arg to change it.
+
+Key Helm values:
+- `auth.existingSecret` — K8s Secret containing an auth token
+- `rbac.clusterNodes` — enable cluster-wide node listing (default: false)
+- `sparkDriver.serviceAccount.create` — create SA + Role for Spark drivers
+- `config.allowedHosts` — extra allowed Host header values for ingress
+- `config.namespace` — K8s namespace for Spark jobs
 
 ## Roadmap
 
