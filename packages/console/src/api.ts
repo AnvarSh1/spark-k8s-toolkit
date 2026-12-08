@@ -74,4 +74,34 @@ export const api = {
   validate: (body: { config: Record<string, string>; sparkVersion?: string; jobType?: string; applyFixes?: boolean | string[] }) =>
     request<ValidateResult>('/validate', { method: 'POST', body: JSON.stringify(body) }),
   health: () => request<{ status: string; name: string; version: string }>('/health'),
+  listTemplates: () => request<Template[]>('/templates'),
+  createTemplate: (body: Record<string, unknown>) => request<Template>('/templates', { method: 'POST', body: JSON.stringify(body) }),
+  updateTemplate: (id: string, body: Record<string, unknown>) => request<Template>(`/templates/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deleteTemplate: (id: string) => request<{ deleted: boolean }>(`/templates/${id}`, { method: 'DELETE' }),
+  listSchedules: () => request<Schedule[]>('/schedules'),
+  createSchedule: (body: Record<string, unknown>) => request<Schedule>('/schedules', { method: 'POST', body: JSON.stringify(body) }),
+  updateSchedule: (id: string, body: Record<string, unknown>) => request<Schedule>(`/schedules/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deleteSchedule: (id: string) => request<{ deleted: boolean }>(`/schedules/${id}`, { method: 'DELETE' }),
 };
+
+export interface Template {
+  id: string;
+  name: string;
+  description: string;
+  spec: string;
+  parameters: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Schedule {
+  id: string;
+  job_id: string;
+  cron: string;
+  timezone: string;
+  concurrency_policy: string;
+  enabled: number;
+  last_run_at: string | null;
+  next_run_at: string | null;
+  created_at: string;
+}
