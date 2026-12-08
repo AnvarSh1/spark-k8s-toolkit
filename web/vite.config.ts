@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: '/spark-k8s-toolkit/',
+  base: '/',
   build: {
     outDir: 'dist',
   },

@@ -3,7 +3,7 @@
 A pure-calculation toolkit for sizing and sanity-checking Apache Spark on Kubernetes.
 No LLM calls, no backend, no telemetry, no paid services.
 
-**[Live Calculator](https://anvarsh1.github.io/spark-k8s-toolkit/)**
+**[Live Calculator](https://toolkit.tuyere.dev/)**
 
 ## What It Does
 
@@ -155,7 +155,7 @@ npm run build  # production build with type-checking
 
 See **[CONTRIBUTING.md](CONTRIBUTING.md)** for how to set up locally, add linter rules, and submit changes.
 
-Found a wrong or missing linter rule? [Open an issue](https://github.com/AnvarSh1/spark-k8s-toolkit/issues/new?template=wrong-or-missing-rule.yml).
+Found a wrong or missing linter rule? [Open an issue](https://github.com/AnvarSh1/tuyere/issues/new?template=wrong-or-missing-rule.yml).
 
 ## Future Tools
 

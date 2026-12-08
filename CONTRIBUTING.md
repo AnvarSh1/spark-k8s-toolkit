@@ -6,8 +6,8 @@ Thanks for your interest in improving the Spark-on-K8s Toolkit! This guide cover
 
 ```bash
 # Clone
-git clone https://github.com/AnvarSh1/spark-k8s-toolkit.git
-cd spark-k8s-toolkit
+git clone https://github.com/AnvarSh1/tuyere.git
+cd tuyere
 
 # Python core + tests
 cd core
@@ -121,7 +121,7 @@ cd web && npm run build
 
 ## Reporting a Wrong or Missing Rule
 
-If the linter gives bad advice or misses something, [open a GitHub issue](https://github.com/AnvarSh1/spark-k8s-toolkit/issues/new) with:
+If the linter gives bad advice or misses something, [open a GitHub issue](https://github.com/AnvarSh1/tuyere/issues/new) with:
 
 - **Spark version** you selected (2.4, 3.x, or 4.x)
 - **Job type** (JVM, PySpark, or R)
