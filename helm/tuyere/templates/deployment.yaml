@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tuyere.fullname" . }}
+  labels:
+    {{- include "tuyere.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "tuyere.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tuyere.selectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "tuyere.serviceAccountName" . }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: tuyere
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.config.port }}
+              protocol: TCP
+          env:
+            - name: TUYERE_PORT
+              value: {{ .Values.config.port | quote }}
+            - name: TUYERE_HOST
+              value: {{ .Values.config.host | quote }}
+            - name: TUYERE_DB_PATH
+              value: /data/tuyere.db
+            - name: TUYERE_NAMESPACE
+              value: {{ .Values.config.namespace | quote }}
+            - name: TUYERE_SPARK_SUBMIT_PATH
+              value: {{ .Values.config.sparkSubmitPath | quote }}
+            - name: TUYERE_LOG_RETAIN_LINES
+              value: {{ .Values.config.logRetainLines | quote }}
+            - name: TUYERE_LABEL_PREFIX
+              value: {{ .Values.config.labelPrefix | quote }}
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "tuyere.fullname" . }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}

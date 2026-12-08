@@ -40,7 +40,8 @@ core/                     Python library — pure calculation functions, no I/O
 cli/                      Python CLI — same calculations as flags + table/JSON output
 web/                      TypeScript/Vite static site — same formulas running client-side
 packages/control-plane/   Node/Fastify server — submit, track, and schedule Spark jobs
-packages/console/         (planned) Web UI for the control plane
+packages/console/         TypeScript/Vite console UI for the control plane
+helm/tuyere/              Helm chart for deploying the control plane on K8s
 ```
 
 The core logic is implemented in Python for the CLI and tests, and ported to TypeScript for the browser. Both implementations share identical version data, formulas, and presets.
@@ -197,6 +198,8 @@ A Fastify + SQLite server for managing Spark jobs on Kubernetes:
 - **Templates** — reusable job specs with parameterized placeholders
 - **Schedules** — cron-based job scheduling with concurrency policies
 - **Cluster info** — query node allocatable resources from the K8s API
+- **Spark UI proxy** — reverse-proxy into driver pod Spark UI via K8s port-forward
+- **Console UI** — vanilla TS/Vite console with job management, templates, schedules, log viewer
 
 ```bash
 cd packages/control-plane
@@ -212,10 +215,27 @@ TUYERE_KUBE_CONTEXT=       # optional kubeconfig context
 
 No telemetry, no cloud accounts, no external services. Talks directly to your cluster via kubeconfig.
 
+### Deployment
+
+Docker image and Helm chart included:
+
+```bash
+# Build Docker image (from repo root)
+docker build -f packages/control-plane/Dockerfile -t tuyere/control-plane:latest .
+
+# Deploy with Helm
+helm install tuyere helm/tuyere \
+  --set image.tag=latest \
+  --set config.namespace=spark-jobs
+
+# Integration test with kind
+./scripts/kind-integration-test.sh
+```
+
 ## Roadmap
 
 In progress:
-1. **Control Plane Console** — web UI for job submission, monitoring, and log viewing
+1. **Final docs pass** — VERIFY.md, CONTRIBUTING updates, ASF disclaimer
 
 Planned but not yet built:
 2. **Spot-Readiness Checklist** — generate decommissioning and shuffle handling config

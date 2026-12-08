@@ -1,0 +1,55 @@
+replicaCount: 1
+
+image:
+  repository: tuyere/control-plane
+  tag: ""  # defaults to appVersion
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  name: tuyere
+  annotations: {}
+
+rbac:
+  create: true
+
+service:
+  type: ClusterIP
+  port: 8420
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: tuyere.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+config:
+  port: 8420
+  host: "0.0.0.0"
+  namespace: default
+  sparkSubmitPath: /opt/spark/bin/spark-submit
+  logRetainLines: 10000
+  labelPrefix: tuyere.dev
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: ""
+  accessMode: ReadWriteOnce
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

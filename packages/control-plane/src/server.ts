@@ -44,8 +44,11 @@ export async function createServer(): Promise<{ app: FastifyInstance; config: Co
   registerSparkUiProxy(app, repo, config);
 
   const __dirname = dirname(fileURLToPath(import.meta.url));
-  const consoleDist = resolve(__dirname, '../../console/dist');
-  if (existsSync(consoleDist)) {
+  const consoleDist = [
+    resolve(__dirname, '../../console/dist'),
+    resolve(__dirname, '../console-dist'),
+  ].find(p => existsSync(p));
+  if (consoleDist) {
     await app.register(fastifyStatic, { root: consoleDist, prefix: '/' });
     app.setNotFoundHandler((_, reply) => reply.sendFile('index.html'));
   }
