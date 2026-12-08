@@ -1,4 +1,4 @@
-from spark_k8s_toolkit.linter import lint_config, parse_spark_config, detect_job_type_from_config
+from tuyere.linter import lint_config, parse_spark_config, detect_job_type_from_config
 
 
 class TestParseSparkConfig:

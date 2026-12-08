@@ -3,12 +3,13 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "spark-k8s-cli"
+name = "tuyere-cli"
 version = "0.1.0"
-description = "CLI for spark-k8s-toolkit pod packing calculator"
+description = "CLI for Tuyere — sizing and tuning for Apache Spark on Kubernetes"
 license = "MIT"
 requires-python = ">=3.10"
-dependencies = ["spark-k8s-toolkit>=0.1.0"]
+dependencies = ["tuyere>=0.1.0"]
 
 [project.scripts]
-spark-k8s = "spark_k8s_cli:main"
+tuyere = "tuyere_cli:main"
+spark-k8s = "tuyere_cli:main"

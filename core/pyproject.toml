@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "spark-k8s-toolkit"
+name = "tuyere"
 version = "0.1.0"
-description = "Pure-calculation toolkit for sizing Apache Spark on Kubernetes"
+description = "Sizing and tuning for Apache Spark on Kubernetes"
 license = "MIT"
 requires-python = ">=3.10"
 dependencies = []

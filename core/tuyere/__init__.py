@@ -1,6 +1,6 @@
-from spark_k8s_toolkit.calculator import calculate, calculate_cost
-from spark_k8s_toolkit.linter import detect_job_type_from_config, lint_config, parse_spark_config
-from spark_k8s_toolkit.types import (
+from tuyere.calculator import calculate, calculate_cost
+from tuyere.linter import detect_job_type_from_config, lint_config, parse_spark_config
+from tuyere.types import (
     AllocationMode,
     CalculatorInput,
     CostInput,

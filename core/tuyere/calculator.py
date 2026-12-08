@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import math
 
-from spark_k8s_toolkit.formatter import generate_config_snippet, generate_yaml_snippet
-from spark_k8s_toolkit.types import (
+from tuyere.formatter import generate_config_snippet, generate_yaml_snippet
+from tuyere.types import (
     CalculatorInput,
     CostInput,
     CostResult,
@@ -13,7 +13,7 @@ from spark_k8s_toolkit.types import (
     SparkVersion,
     Warning,
 )
-from spark_k8s_toolkit.versions import get_docs_url, get_version_info
+from tuyere.versions import get_docs_url, get_version_info
 
 
 def calculate_overhead(

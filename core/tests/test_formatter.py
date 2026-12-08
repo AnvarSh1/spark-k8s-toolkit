@@ -1,5 +1,5 @@
-from spark_k8s_toolkit.formatter import generate_config_snippet, generate_yaml_snippet
-from spark_k8s_toolkit.types import (
+from tuyere.formatter import generate_config_snippet, generate_yaml_snippet
+from tuyere.types import (
     CalculatorInput,
     DynamicAllocationConfig,
     ExecutorConfig,

@@ -1,5 +1,5 @@
-from spark_k8s_toolkit.types import SparkVersion
-from spark_k8s_toolkit.versions import VERSIONS, get_docs_url, get_version_info
+from tuyere.types import SparkVersion
+from tuyere.versions import VERSIONS, get_docs_url, get_version_info
 
 
 class TestVersionData:

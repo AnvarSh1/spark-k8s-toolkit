@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from spark_k8s_toolkit.types import CalculatorInput
-from spark_k8s_toolkit.versions import get_version_info
+from tuyere.types import CalculatorInput
+from tuyere.versions import get_version_info
 
 
 def generate_config_snippet(inp: CalculatorInput, overhead_mib: int, pod_memory_mib: int) -> str:

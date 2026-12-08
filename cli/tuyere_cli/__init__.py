@@ -4,10 +4,10 @@ import argparse
 import json
 import sys
 
-from spark_k8s_toolkit import calculate, calculate_cost
-from spark_k8s_toolkit.linter import detect_job_type_from_config, lint_config, parse_spark_config
-from spark_k8s_toolkit.presets import PRESETS, get_preset
-from spark_k8s_toolkit.types import (
+from tuyere import calculate, calculate_cost
+from tuyere.linter import detect_job_type_from_config, lint_config, parse_spark_config
+from tuyere.presets import PRESETS, get_preset
+from tuyere.types import (
     CalculatorInput,
     CostInput,
     DynamicAllocationConfig,
@@ -19,8 +19,8 @@ from spark_k8s_toolkit.types import (
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="spark-k8s",
-        description="Spark-on-K8s pod packing calculator",
+        prog="tuyere",
+        description="Tuyere — sizing and tuning for Apache Spark on Kubernetes",
     )
 
     node = p.add_argument_group("node")

@@ -3,11 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Free, open-source calculator for sizing Apache Spark executor pods on Kubernetes. Calculates memory overhead, pod packing, and generates ready-to-paste config.">
-  <meta name="theme-color" content="#0891b2">
-  <link rel="canonical" href="https://toolkit.tuyere.dev/">
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <title>Spark-on-K8s Toolkit — Pod Packing Calculator</title>
+  <meta name="description" content="Tuyere — sizing and tuning for Apache Spark on Kubernetes. Free, open-source calculator for pod packing, config linting, and cost estimation.">
+  <meta name="theme-color" content="#E42E1B">
+  <meta property="og:title" content="Tuyere — Sizing and tuning for Apache Spark on Kubernetes">
+  <meta property="og:description" content="Free, open-source calculator for pod packing, config linting, and cost estimation.">
+  <meta property="og:url" content="https://toolkit.tuyerelab.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://toolkit.tuyerelab.dev/tuyere-mark-512.png">
+  <link rel="canonical" href="https://toolkit.tuyerelab.dev/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <title>Tuyere — Pod Packing Calculator</title>
   <style>
     :root {
       --bg: #f8f9fa;
@@ -301,8 +310,11 @@
 <body>
   <div class="container">
     <header>
-      <h1>Spark-on-K8s Toolkit</h1>
-      <p>Pod Packing Calculator — size your Spark executors for Kubernetes</p>
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="/tuyere-logo-dark.svg">
+        <img alt="Tuyere" src="/tuyere-logo-light.svg" height="40" style="margin-bottom:4px">
+      </picture>
+      <p>Sizing and tuning for Apache Spark on Kubernetes</p>
       <button class="theme-toggle" id="theme-toggle" aria-label="Toggle light/dark mode" title="Toggle theme">☀️</button>
     </header>
     <script>
@@ -561,6 +573,9 @@
       <p>
         <a href="https://github.com/AnvarSh1/tuyere" target="_blank" rel="noopener">GitHub</a>
         &middot; MIT License &middot; No tracking, no ads, no backend
+      </p>
+      <p style="margin-top:4px;font-size:0.7rem;opacity:0.7">
+        Apache Spark, Spark and the Spark logo are trademarks of the Apache Software Foundation. This project is not affiliated with or endorsed by the ASF.
       </p>
     </footer>
   </div>

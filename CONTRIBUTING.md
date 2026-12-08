@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in improving the Spark-on-K8s Toolkit! This guide covers how to set up locally, add linter rules, and submit changes.
+Thanks for your interest in improving Tuyere! This guide covers how to set up locally, add linter rules, and submit changes.
 
 ## Local Setup
 
@@ -18,7 +18,7 @@ pytest -v
 # CLI (from repo root, with the core venv active)
 cd ../cli
 pip install -e .
-spark-k8s --list-presets
+tuyere --list-presets
 
 # Web
 cd ../web
@@ -39,10 +39,10 @@ npm run build  # production build with type-checking
 
 Rules live in two mirrored files:
 
-- **Python**: `core/spark_k8s_toolkit/linter.py`
+- **Python**: `core/tuyere/linter.py`
 - **TypeScript**: `web/src/linter.ts`
 
-Version-specific property data is in `core/spark_k8s_toolkit/versions.py`.
+Version-specific property data is in `core/tuyere/versions.py`.
 
 ### Rule anatomy
 
@@ -62,7 +62,7 @@ If a rule references a property that was introduced in a specific Spark version,
 
 Say you want to warn when `spark.executor.pyspark.memory` is set but the job type is JVM.
 
-**1. Add the rule in Python** (`core/spark_k8s_toolkit/linter.py`):
+**1. Add the rule in Python** (`core/tuyere/linter.py`):
 
 ```python
 # --- pyspark-memory-on-jvm ---

@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from spark_k8s_toolkit.calculator import (
+from tuyere.calculator import (
     calculate,
     calculate_cost,
     calculate_nodes_needed,
@@ -10,7 +10,7 @@ from spark_k8s_toolkit.calculator import (
     calculate_packing,
     calculate_pod_memory,
 )
-from spark_k8s_toolkit.types import (
+from tuyere.types import (
     CalculatorInput,
     CostInput,
     DynamicAllocationConfig,
@@ -213,7 +213,7 @@ class TestCalculateIntegration:
 
 class TestCalculateCost:
     def _make_result(self, executors_per_node=3, nodes_needed=4, recommendation=None):
-        from spark_k8s_toolkit.types import PackingResult
+        from tuyere.types import PackingResult
         return PackingResult(
             overhead_mib=819,
             pod_memory_mib=9011,
@@ -242,7 +242,7 @@ class TestCalculateCost:
         assert cost.spot_savings_pct == pytest.approx((0.384 - 0.12) / 0.384 * 100)
 
     def test_with_recommendation(self):
-        from spark_k8s_toolkit.types import Recommendation
+        from tuyere.types import Recommendation
         rec = Recommendation(
             executor_cores=2, executor_memory_mib=4096,
             executors_per_node=7, wasted_cpu=0.1, wasted_memory_mib=100,

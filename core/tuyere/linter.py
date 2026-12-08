@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from spark_k8s_toolkit.types import LintFinding, SparkVersion
+from tuyere.types import LintFinding, SparkVersion
 
 
 @dataclass(frozen=True)

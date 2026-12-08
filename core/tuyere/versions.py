@@ -13,7 +13,7 @@ Sources:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from spark_k8s_toolkit.types import SparkVersion
+from tuyere.types import SparkVersion
 
 
 @dataclass(frozen=True)

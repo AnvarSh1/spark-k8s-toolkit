@@ -1,21 +1,37 @@
-# Spark-on-K8s Toolkit
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/tuyere-logo-dark.svg">
+    <img alt="Tuyere" src="docs/brand/tuyere-logo-light.svg" height="72">
+  </picture>
+</p>
 
-A pure-calculation toolkit for sizing and sanity-checking Apache Spark on Kubernetes.
-No LLM calls, no backend, no telemetry, no paid services.
+<p align="center">
+  Sizing and tuning for Apache Spark on Kubernetes.<br>
+  No backend, no telemetry, no ads, no paid services.
+</p>
 
-**[Live Calculator](https://toolkit.tuyere.dev/)**
+<p align="center">
+  <a href="https://toolkit.tuyerelab.dev/">Live Calculator</a> · <a href="https://github.com/AnvarSh1/tuyere">GitHub</a>
+</p>
+
+---
 
 ## What It Does
 
-The **Pod Packing Calculator** helps you right-size Spark executor pods for Kubernetes nodes:
+**Tuyere** helps you right-size Apache Spark executor pods for Kubernetes:
 
 - Calculates memory overhead, pod memory request, and executors per node
 - Shows wasted CPU and memory per node
 - Warns about common misconfigurations (low PySpark overhead, missing shuffle tracking, etc.)
 - Suggests better executor sizing for tighter node packing
 - Generates ready-to-paste Spark config and SparkApplication YAML
+- Lints Spark config with version-aware rules and docs links
+- Estimates cluster cost (on-demand vs spot)
 - Supports Spark 2.4, 3.x, and 4.x with version-specific properties and docs links
-- Works with static and dynamic allocation modes
+
+### Why the name?
+
+A tuyere is the nozzle that feeds air to a blast furnace — the small piece that makes the whole thing work efficiently. That is what this tool does for Spark on Kubernetes: it helps you feed the right resources to your cluster so nothing is wasted.
 
 ## Architecture
 
@@ -25,8 +41,7 @@ cli/      Python CLI — same calculations as flags + table/JSON output
 web/      TypeScript/Vite static site — same formulas running client-side
 ```
 
-The core logic is implemented in Python for the CLI and tests, and ported to TypeScript
-for the browser. Both implementations share identical version data, formulas, and presets.
+The core logic is implemented in Python for the CLI and tests, and ported to TypeScript for the browser. Both implementations share identical version data, formulas, and presets.
 
 ## Formulas
 
@@ -76,31 +91,33 @@ cd core && pip install -e .
 cd ../cli && pip install -e .
 
 # Basic usage with an EC2 preset
-spark-k8s --preset m5.2xlarge --cores 4 --executor-memory 8192 --executors 20
+tuyere --preset m5.2xlarge --cores 4 --executor-memory 8192 --executors 20
 
 # PySpark job with custom overhead
-spark-k8s --preset r5.2xlarge --cores 2 --executor-memory 4096 \
+tuyere --preset r5.2xlarge --cores 2 --executor-memory 4096 \
   --job-type pyspark --overhead-factor 0.5 --executors 50
 
 # Dynamic allocation
-spark-k8s --preset m5.4xlarge --cores 4 --executor-memory 8192 \
+tuyere --preset m5.4xlarge --cores 4 --executor-memory 8192 \
   --allocation dynamic --min-executors 2 --initial-executors 10 --max-executors 100
 
 # JSON output
-spark-k8s --preset m5.xlarge --cores 2 --executor-memory 4096 --executors 5 --json
+tuyere --preset m5.xlarge --cores 2 --executor-memory 4096 --executors 5 --json
 
 # Custom node spec
-spark-k8s --vcpu 16 --memory 65536 --allocatable-cpu 15.5 --allocatable-memory 63000 \
+tuyere --vcpu 16 --memory 65536 --allocatable-cpu 15.5 --allocatable-memory 63000 \
   --cores 4 --executor-memory 8192 --executors 20
 
 # List presets
-spark-k8s --list-presets
+tuyere --list-presets
+
+# Lint a config file
+tuyere --lint spark-defaults.conf --spark-version 3.x --job-type pyspark
 ```
 
-## EC2 Presets
+## Cloud Presets
 
-Presets include estimated allocatable resources after kubelet and system reserved.
-These are **estimates** — use `kubectl describe node` for real values on your cluster.
+Presets include estimated allocatable resources after kubelet and system reserved for AWS (EKS), Azure (AKS), and GCP (GKE). These are **estimates** — use `kubectl describe node` for real values on your cluster.
 
 | Instance | vCPU | Memory | Est. Alloc CPU | Est. Alloc Mem |
 |----------|------|--------|---------------|----------------|
@@ -111,6 +128,8 @@ These are **estimates** — use `kubectl describe node` for real values on your 
 | r5.2xlarge | 8 | 64 GiB | 7.92 | 64,220 MiB |
 | c5.xlarge | 4 | 8 GiB | 3.92 | 7,404 MiB |
 | c5.2xlarge | 8 | 16 GiB | 7.92 | 15,164 MiB |
+
+Run `tuyere --list-presets` for the full list including Azure and GCP instances.
 
 ## Version Differences
 
@@ -124,7 +143,7 @@ These are **estimates** — use `kubectl describe node` for real values on your 
 
 ## Docs References
 
-Every warning, result, and config line in the toolkit links to the specific Spark documentation:
+Every warning, result, and config line links to the specific Spark documentation:
 
 - [Spark 4.0 on K8s](https://spark.apache.org/docs/4.0.0/running-on-kubernetes.html)
 - [Spark 3.5 on K8s](https://archive.apache.org/dist/spark/docs/3.5.0/running-on-kubernetes.html)
@@ -142,7 +161,7 @@ pytest -v
 # CLI (with the core venv active)
 cd ../cli
 pip install -e .
-spark-k8s --list-presets
+tuyere --list-presets
 
 # Web
 cd ../web
@@ -157,11 +176,14 @@ See **[CONTRIBUTING.md](CONTRIBUTING.md)** for how to set up locally, add linter
 
 Found a wrong or missing linter rule? [Open an issue](https://github.com/AnvarSh1/tuyere/issues/new?template=wrong-or-missing-rule.yml).
 
-## Future Tools
+## Roadmap
 
 Planned but not yet built:
-1. **Spot-Readiness Checklist** — generate decommissioning and shuffle handling config
-2. **Event-Log Analyzer** — parse Spark event logs offline and feed into the calculator
+1. **Control Plane** — submit, validate, schedule, and monitor Spark jobs from a web UI
+2. **Spot-Readiness Checklist** — generate decommissioning and shuffle handling config
+3. **Event-Log Analyzer** — parse Spark event logs offline and feed into the calculator
+
+Out of scope for now: multi-user auth, file upload, multi-cluster, notebooks, Spark Connect, cost tracking beyond the existing estimator, autoscaling advice beyond the existing tools.
 
 ## License
 
@@ -169,4 +191,4 @@ MIT
 
 ---
 
-Not affiliated with the Apache Software Foundation. Apache Spark is a trademark of the ASF.
+Apache Spark, Spark and the Spark logo are trademarks of the Apache Software Foundation. This project is not affiliated with or endorsed by the ASF.
