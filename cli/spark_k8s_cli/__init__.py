@@ -5,6 +5,7 @@ import json
 import sys
 
 from spark_k8s_toolkit import calculate, calculate_cost
+from spark_k8s_toolkit.linter import lint_config, parse_spark_config
 from spark_k8s_toolkit.presets import PRESETS, get_preset
 from spark_k8s_toolkit.types import (
     CalculatorInput,
@@ -57,6 +58,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p.add_argument("--json", dest="json_output", action="store_true", help="Output as JSON")
     p.add_argument("--list-presets", action="store_true", help="List available instance presets")
+    p.add_argument("--lint", nargs="?", const="-", metavar="FILE", help="Lint a Spark config file (or stdin if no file given)")
 
     return p
 
@@ -167,6 +169,33 @@ def main() -> None:
         print("-" * 90)
         for p in PRESETS.values():
             print(f"{p.name:<20} {p.provider:<8} {p.vcpu:>5} {p.memory_mib:>7}M {p.allocatable_cpu_millicores/1000:>9.2f} {p.allocatable_memory_mib:>9}M  {p.category}")
+        return
+
+    if args.lint is not None:
+        if args.lint == "-":
+            text = sys.stdin.read()
+        else:
+            with open(args.lint) as f:
+                text = f.read()
+        config = parse_spark_config(text)
+        if not config:
+            print("No spark.* properties found.")
+            return
+        findings = lint_config(config)
+        if not findings:
+            print("No issues found — config looks good.")
+            return
+        if args.json_output:
+            print(json.dumps([{
+                "rule": f.rule, "severity": f.severity,
+                "message": f.message, "property": f.property_name,
+            } for f in findings], indent=2))
+        else:
+            icons = {"error": "✖", "warning": "⚠", "info": "ℹ"}
+            for f in findings:
+                print(f"  {icons[f.severity]} [{f.severity.upper()}] {f.message}")
+                if f.property_name:
+                    print(f"    Property: {f.property_name}")
         return
 
     if not args.cores or not args.executor_memory:

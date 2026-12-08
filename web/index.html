@@ -526,6 +526,14 @@
       </div>
     </div>
 
+    <div class="card">
+      <h2>Config Linter</h2>
+      <p style="margin-bottom:0.75rem;color:var(--text-secondary);font-size:0.9rem">Paste your Spark config (spark-defaults.conf, spark-submit flags, or SparkApplication YAML) to check for common issues.</p>
+      <textarea id="lint-input" rows="8" placeholder="spark.executor.cores 4&#10;spark.executor.memory 8g&#10;spark.executor.instances 10&#10;spark.dynamicAllocation.enabled true" style="width:100%;font-family:monospace;font-size:0.85rem;padding:0.75rem;border:1px solid var(--border);border-radius:8px;background:var(--code-bg);color:var(--text);resize:vertical"></textarea>
+      <button id="lint-btn" style="margin-top:0.5rem;padding:0.5rem 1.25rem;background:var(--accent);color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600">Lint Config</button>
+      <div id="lint-results" style="margin-top:1rem" aria-live="polite"></div>
+    </div>
+
     </main>
 
     <footer>

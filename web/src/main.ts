@@ -1,4 +1,5 @@
 import { calculate, calculateCost } from './calculator';
+import { lintConfig, parseSparkConfig } from './linter';
 import { PRESETS } from './presets';
 import type { AllocationMode, CalculatorInput, CostInput, DynamicAllocationConfig, JobType, SparkVersion } from './types';
 
@@ -345,3 +346,33 @@ document.querySelectorAll('input, select').forEach(el => {
 });
 
 setupCopyButtons();
+
+$('lint-btn').addEventListener('click', () => {
+  const text = $<HTMLTextAreaElement>('lint-input').value.trim();
+  const resultsEl = $('lint-results');
+  if (!text) {
+    resultsEl.innerHTML = '';
+    return;
+  }
+  const config = parseSparkConfig(text);
+  if (Object.keys(config).length === 0) {
+    resultsEl.innerHTML = '<p style="color:var(--text-secondary)">No spark.* properties found. Paste key=value or key value lines.</p>';
+    return;
+  }
+  const findings = lintConfig(config);
+  if (findings.length === 0) {
+    resultsEl.innerHTML = '<div style="padding:0.75rem;background:var(--rec-bg);color:var(--rec-text);border-radius:8px;font-weight:600">No issues found — config looks good.</div>';
+    return;
+  }
+  resultsEl.innerHTML = findings.map(f => {
+    const icon = f.severity === 'error' ? '✖' : f.severity === 'warning' ? '⚠' : 'ℹ';
+    const bg = f.severity === 'error' ? 'var(--warning-bg)' : f.severity === 'warning' ? 'var(--warning-bg)' : 'var(--info-bg)';
+    const docsLink = f.docsUrl
+      ? ` <a class="docs-link" href="${escapeHtml(f.docsUrl)}" target="_blank" rel="noopener">${escapeHtml(f.propertyName)}</a>`
+      : '';
+    return `<div class="warning-item ${f.severity}" style="background:${bg};margin-bottom:0.5rem">
+      <span class="icon">${icon}</span>
+      <div class="content"><strong>${escapeHtml(f.rule)}</strong>: ${escapeHtml(f.message)}${docsLink}</div>
+    </div>`;
+  }).join('');
+});

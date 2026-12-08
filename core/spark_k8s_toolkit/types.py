@@ -98,6 +98,15 @@ class CostResult:
 
 
 @dataclass
+class LintFinding:
+    rule: str
+    severity: Literal["info", "warning", "error"]
+    message: str
+    property_name: str = ""
+    docs_url: str = ""
+
+
+@dataclass
 class PackingResult:
     overhead_mib: int
     pod_memory_mib: int
