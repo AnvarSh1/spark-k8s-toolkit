@@ -59,12 +59,13 @@ rm -f /tmp/spark-image.tar
 echo "=== Installing Helm chart ==="
 helm install tuyere helm/tuyere \
   --namespace "$NAMESPACE" \
+  --set image.repository=tuyere/control-plane \
   --set image.tag="$IMAGE_TAG" \
   --set image.pullPolicy=Never \
   --set rbac.clusterNodes=true \
   --set sparkDriver.serviceAccount.create=true \
   --set sparkDriver.serviceAccount.name=spark \
-  --wait --timeout 180s
+  --wait --timeout 180s || { debug_info; exit 1; }
 
 echo "=== Waiting for pod ready ==="
 kubectl wait --for=condition=ready pod -l app.kubernetes.io/name=tuyere \
