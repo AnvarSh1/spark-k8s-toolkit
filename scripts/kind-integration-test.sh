@@ -51,7 +51,7 @@ echo "=== Loading images into kind ==="
 kind load docker-image "tuyere/control-plane:$IMAGE_TAG" --name "$CLUSTER_NAME"
 
 echo "=== Pulling and loading Spark image ==="
-docker pull "$SPARK_IMAGE" || true
+docker pull --platform linux/amd64 "$SPARK_IMAGE" || true
 kind load docker-image "$SPARK_IMAGE" --name "$CLUSTER_NAME"
 
 echo "=== Installing Helm chart ==="
