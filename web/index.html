@@ -84,6 +84,7 @@
     header {
       text-align: center;
       padding: 24px 0 16px;
+      position: relative;
     }
     header h1 {
       font-size: 1.5rem;
@@ -95,6 +96,21 @@
       font-size: 0.9rem;
       margin-top: 4px;
     }
+    .theme-toggle {
+      position: absolute;
+      top: 24px;
+      right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 1.1rem;
+      line-height: 1;
+      box-shadow: var(--shadow);
+    }
+    .theme-toggle:hover { border-color: var(--accent); }
 
     .card {
       background: var(--surface);
@@ -286,7 +302,35 @@
     <header>
       <h1>Spark-on-K8s Toolkit</h1>
       <p>Pod Packing Calculator — size your Spark executors for Kubernetes</p>
+      <button class="theme-toggle" id="theme-toggle" aria-label="Toggle light/dark mode" title="Toggle theme">☀️</button>
     </header>
+    <script>
+      (function() {
+        var btn = document.getElementById('theme-toggle');
+        var root = document.documentElement;
+        var stored;
+        try { stored = localStorage.getItem('theme'); } catch(e) {}
+        if (stored === 'dark' || stored === 'light') {
+          root.setAttribute('data-theme', stored);
+        }
+        function update() {
+          var theme = root.getAttribute('data-theme');
+          var isDark = theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          btn.textContent = isDark ? '☀️' : '🌙';
+          btn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+        }
+        update();
+        btn.addEventListener('click', function() {
+          var current = root.getAttribute('data-theme');
+          var isDark = current === 'dark' || (!current && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var next = isDark ? 'light' : 'dark';
+          root.setAttribute('data-theme', next);
+          try { localStorage.setItem('theme', next); } catch(e) {}
+          update();
+        });
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', update);
+      })();
+    </script>
 
     <main>
 
