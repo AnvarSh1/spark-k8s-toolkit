@@ -372,13 +372,20 @@
       <h2>Node Specification</h2>
       <div class="form-grid">
         <div class="form-group">
+          <label for="provider">Cloud Provider</label>
+          <select id="provider">
+            <option value="aws">AWS (EKS)</option>
+            <option value="azure">Azure (AKS)</option>
+            <option value="gcp">GCP (GKE)</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label for="preset">Instance Preset</label>
           <select id="preset">
             <option value="">Custom</option>
           </select>
           <div class="hint">Allocatable values are estimates</div>
         </div>
-        <div aria-hidden="true"></div>
         <div class="form-group">
           <label for="node-vcpu">Node vCPU</label>
           <input type="number" id="node-vcpu" value="8" min="1" step="1">

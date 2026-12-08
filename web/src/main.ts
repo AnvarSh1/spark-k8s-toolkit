@@ -4,10 +4,17 @@ import type { AllocationMode, CalculatorInput, CostInput, DynamicAllocationConfi
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-function populatePresets() {
+function populatePresets(provider?: string) {
   const select = $<HTMLSelectElement>('preset');
+  const currentValue = select.value;
+  const filtered = provider
+    ? Object.values(PRESETS).filter(p => p.provider === provider)
+    : Object.values(PRESETS);
+
+  while (select.options.length > 1) select.remove(1);
+
   const categories = new Map<string, typeof PRESETS[string][]>();
-  for (const p of Object.values(PRESETS)) {
+  for (const p of filtered) {
     if (!categories.has(p.category)) categories.set(p.category, []);
     categories.get(p.category)!.push(p);
   }
@@ -21,6 +28,12 @@ function populatePresets() {
       group.appendChild(opt);
     }
     select.appendChild(group);
+  }
+
+  if (filtered.some(p => p.name === currentValue)) {
+    select.value = currentValue;
+  } else {
+    select.value = '';
   }
 }
 
@@ -195,6 +208,7 @@ function escapeHtml(s: string): string {
 
 function syncUrl(inp: CalculatorInput) {
   const params = new URLSearchParams();
+  params.set('cp', $<HTMLSelectElement>('provider').value);
   params.set('v', inp.sparkVersion);
   params.set('jt', inp.jobType);
   params.set('am', inp.allocationMode);
@@ -236,6 +250,7 @@ function loadFromUrl() {
     if (v !== null) ($<HTMLSelectElement>(id)).value = v;
   };
 
+  setSelect('provider', 'cp');
   setSelect('spark-version', 'v');
   setSelect('job-type', 'jt');
   setSelect('allocation-mode', 'am');
@@ -302,20 +317,27 @@ function setupCopyButtons() {
   });
 }
 
+function handleProviderChange() {
+  const provider = $<HTMLSelectElement>('provider').value;
+  populatePresets(provider);
+}
+
 // Initialize
-populatePresets();
 loadFromUrl();
+handleProviderChange();
 handleAllocationModeChange();
 update();
 
 // Live updates on any input change
 document.querySelectorAll('input, select').forEach(el => {
   el.addEventListener('input', () => {
+    if (el.id === 'provider') handleProviderChange();
     if (el.id === 'preset') handlePresetChange();
     if (el.id === 'allocation-mode') handleAllocationModeChange();
     update();
   });
   el.addEventListener('change', () => {
+    if (el.id === 'provider') handleProviderChange();
     if (el.id === 'preset') handlePresetChange();
     if (el.id === 'allocation-mode') handleAllocationModeChange();
     update();

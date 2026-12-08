@@ -23,15 +23,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     node = p.add_argument_group("node")
-    node.add_argument("--preset", choices=list(PRESETS.keys()), help="EC2 instance type preset (estimates)")
+    node.add_argument("--preset", choices=list(PRESETS.keys()), help="Instance type preset (estimates)")
     node.add_argument("--vcpu", type=float, help="Node vCPU count")
     node.add_argument("--memory", type=int, help="Node memory in MiB")
     node.add_argument("--allocatable-cpu", type=float, help="Allocatable CPU (overrides vcpu)")
     node.add_argument("--allocatable-memory", type=int, help="Allocatable memory in MiB (overrides memory)")
 
     exe = p.add_argument_group("executor")
-    exe.add_argument("--cores", type=int, required=True, help="Executor cores")
-    exe.add_argument("--executor-memory", type=int, required=True, help="Executor memory in MiB")
+    exe.add_argument("--cores", type=int, help="Executor cores")
+    exe.add_argument("--executor-memory", type=int, help="Executor memory in MiB")
     exe.add_argument("--overhead", type=int, help="Explicit memory overhead in MiB")
     exe.add_argument("--overhead-factor", type=float, help="Memory overhead factor")
     exe.add_argument("--off-heap", type=int, default=0, help="Off-heap memory in MiB")
@@ -163,10 +163,14 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.list_presets:
-        print(f"{'Name':<16} {'vCPU':>5} {'Memory':>8} {'Alloc CPU':>10} {'Alloc Mem':>10}  Category")
-        print("-" * 75)
+        print(f"{'Name':<20} {'Provider':<8} {'vCPU':>5} {'Memory':>8} {'Alloc CPU':>10} {'Alloc Mem':>10}  Category")
+        print("-" * 90)
         for p in PRESETS.values():
-            print(f"{p.name:<16} {p.vcpu:>5} {p.memory_mib:>7}M {p.allocatable_cpu_millicores/1000:>9.2f} {p.allocatable_memory_mib:>9}M  {p.category}")
+            print(f"{p.name:<20} {p.provider:<8} {p.vcpu:>5} {p.memory_mib:>7}M {p.allocatable_cpu_millicores/1000:>9.2f} {p.allocatable_memory_mib:>9}M  {p.category}")
+        return
+
+    if not args.cores or not args.executor_memory:
+        parser.error("--cores and --executor-memory are required")
         return
 
     if args.preset:
