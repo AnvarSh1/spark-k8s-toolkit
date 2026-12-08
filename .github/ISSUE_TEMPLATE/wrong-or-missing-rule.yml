@@ -1,0 +1,46 @@
+name: Wrong or Missing Linter Rule
+description: Report a linter finding that is incorrect, or a check that should exist but doesn't.
+labels: ["linter"]
+body:
+  - type: dropdown
+    id: spark-version
+    attributes:
+      label: Spark Version
+      options:
+        - "2.4"
+        - "3.x"
+        - "4.x"
+    validations:
+      required: true
+  - type: dropdown
+    id: job-type
+    attributes:
+      label: Job Type
+      options:
+        - JVM (Scala/Java)
+        - PySpark
+        - R
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Config Pasted
+      description: The full Spark config you entered into the linter.
+      render: properties
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What the Tool Said
+      description: The finding message, or "no issues found".
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What You Expected
+      description: The correct behavior. Include a link to the Spark docs if possible.
+    validations:
+      required: true

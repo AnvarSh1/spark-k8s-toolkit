@@ -139,21 +139,34 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest -v
 
+# CLI (with the core venv active)
+cd ../cli
+pip install -e .
+spark-k8s --list-presets
+
 # Web
-cd web
+cd ../web
 npm install
-npm run dev    # dev server
-npm run build  # production build
+npm run dev    # dev server at localhost:5173
+npm run build  # production build with type-checking
 ```
+
+## Contributing
+
+See **[CONTRIBUTING.md](CONTRIBUTING.md)** for how to set up locally, add linter rules, and submit changes.
+
+Found a wrong or missing linter rule? [Open an issue](https://github.com/AnvarSh1/spark-k8s-toolkit/issues/new?template=wrong-or-missing-rule.yml).
 
 ## Future Tools
 
 Planned but not yet built:
-1. **Config Linter** — paste SparkApplication YAML or spark-submit flags for validation
-2. **Cost Estimator** — compare on-demand vs spot mix and executor count vs runtime
-3. **Spot-Readiness Checklist** — generate decommissioning and shuffle handling config
-4. **Event-Log Analyzer** — parse Spark event logs offline and feed into the calculator
+1. **Spot-Readiness Checklist** — generate decommissioning and shuffle handling config
+2. **Event-Log Analyzer** — parse Spark event logs offline and feed into the calculator
 
 ## License
 
 MIT
+
+---
+
+Not affiliated with the Apache Software Foundation. Apache Spark is a trademark of the ASF.
