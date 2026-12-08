@@ -11,7 +11,7 @@ function populatePresets(provider?: string) {
     ? Object.values(PRESETS).filter(p => p.provider === provider)
     : Object.values(PRESETS);
 
-  while (select.options.length > 1) select.remove(1);
+  while (select.children.length > 1) select.removeChild(select.lastChild!);
 
   const categories = new Map<string, typeof PRESETS[string][]>();
   for (const p of filtered) {
