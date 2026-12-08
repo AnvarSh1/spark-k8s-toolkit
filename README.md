@@ -217,9 +217,48 @@ TUYERE_KUBE_CONTEXT=       # optional kubeconfig context
 
 No telemetry, no cloud accounts, no external services. Talks directly to your cluster via kubeconfig.
 
-### Deployment
+### Try It Locally
 
-Docker image and Helm chart included:
+**Without a cluster** — run control plane and console directly (job CRUD, templates, schedules, config validation all work; submit/tracking/logs require a cluster):
+
+```bash
+# Terminal 1
+cd packages/control-plane && npm install && npm run dev
+
+# Terminal 2
+cd packages/console && npm install && npm run dev
+# Open http://localhost:8421
+```
+
+**With kind** — full end-to-end including cluster features:
+
+```bash
+# Install kind: brew install kind (macOS) or https://kind.sigs.k8s.io
+kind create cluster --name tuyere-dev
+
+# Build and load image
+docker build -f packages/control-plane/Dockerfile -t tuyere/control-plane:dev .
+kind load docker-image tuyere/control-plane:dev --name tuyere-dev
+
+# Deploy with Helm
+helm install tuyere helm/tuyere \
+  --set image.tag=dev \
+  --set image.pullPolicy=Never \
+  --set config.sparkSubmitPath=/usr/bin/false \
+  --wait
+
+# Access the console
+kubectl port-forward svc/tuyere-tuyere 8420:8420
+# Open http://localhost:8420
+```
+
+Or run the automated integration test (creates cluster, tests, tears down):
+
+```bash
+./scripts/kind-integration-test.sh
+```
+
+### Deployment
 
 ```bash
 # Build Docker image (from repo root)
@@ -229,9 +268,6 @@ docker build -f packages/control-plane/Dockerfile -t tuyere/control-plane:latest
 helm install tuyere helm/tuyere \
   --set image.tag=latest \
   --set config.namespace=spark-jobs
-
-# Integration test with kind
-./scripts/kind-integration-test.sh
 ```
 
 ## Roadmap
