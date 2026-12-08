@@ -11,6 +11,9 @@ These properties and behaviors are confirmed in the official Spark docs:
 | Memory overhead default factor is 0.1 for JVM, 0.4 for non-JVM | [Spark 4.0 Config](https://spark.apache.org/docs/4.0.0/configuration.html#application-properties) |
 | Minimum memory overhead is 384 MiB | [Spark 4.0 Config](https://spark.apache.org/docs/4.0.0/configuration.html#application-properties) |
 | Pod memory = executor_memory + overhead + off_heap + pyspark_memory | [Spark 4.0 K8s](https://spark.apache.org/docs/4.0.0/running-on-kubernetes.html#container-spec) |
+| Spark 4.0 supports Java 17 and 21 | [Spark 4.0 Downloading](https://spark.apache.org/docs/4.0.0/#downloading) |
+| Docker image uses Debian slim (not Alpine) because Spark's JVM and native Hadoop libs require glibc | Standard JVM requirement; Alpine uses musl |
+| spark-submit version in the control-plane image should match the Spark version used in job images | [Spark on K8s](https://spark.apache.org/docs/4.0.0/running-on-kubernetes.html) — version mismatch can cause protocol errors |
 | `spark.kubernetes.memoryOverheadFactor` available since 2.4.0 | [Spark 2.4 K8s](https://archive.apache.org/dist/spark/docs/2.4.0/running-on-kubernetes.html#spark-properties) |
 | `spark.dynamicAllocation.shuffleTracking.enabled` available since 3.0.0 | [Spark 3.5 Config](https://archive.apache.org/dist/spark/docs/3.5.0/configuration.html#dynamic-allocation) |
 | `spark.decommission.enabled` available since 3.1.0 | [Spark 3.5 Config](https://archive.apache.org/dist/spark/docs/3.5.0/configuration.html#spark-properties) |
