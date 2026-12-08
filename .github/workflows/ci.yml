@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - run: cd packages/shared && npx tsc --noEmit
       - run: cd packages/shared && npx vitest run
 
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - run: cd packages/shared && npx tsc
       - run: cd web && npx tsc --noEmit
       - run: cd web && npx vite build
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - run: cd packages/shared && npx tsc
       - run: cd packages/control-plane && npx tsc --noEmit
       - run: cd packages/control-plane && npx vitest run
@@ -64,7 +64,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - run: cd packages/console && npx vite build
 
   helm-lint:
