@@ -1,13 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-
-export interface ValidateFinding {
-  rule: string;
-  severity: 'info' | 'warning' | 'error';
-  message: string;
-  propertyName: string;
-  docsUrl: string;
-  fix?: { property: string; value: string; reason: string; heuristic?: boolean };
-}
+import { lintConfig, applyFixes, type LintFinding } from '../linter.js';
 
 export function registerValidateRoute(app: FastifyInstance) {
   app.post<{
@@ -15,21 +7,39 @@ export function registerValidateRoute(app: FastifyInstance) {
       config: Record<string, string>;
       sparkVersion?: string;
       jobType?: string;
+      applyFixes?: boolean | string[];
     };
   }>('/api/validate', async (request) => {
     const { config, sparkVersion = '3.x', jobType = 'jvm' } = request.body;
+    const shouldApply = request.body.applyFixes;
 
-    // Import the linter dynamically to reuse the web/core linter
-    // For now, inline a minimal version that matches the Python/TS linter
-    const findings: ValidateFinding[] = [];
+    const findings = lintConfig(config, sparkVersion, jobType);
 
-    // This will be wired to the actual linter in milestone 3
-    // For now, return an empty validation to unblock the API shape
+    const errors = findings.filter((f) => f.severity === 'error');
+    const warnings = findings.filter((f) => f.severity === 'warning');
+    const infos = findings.filter((f) => f.severity === 'info');
+
+    let fixedConfig: Record<string, string> | undefined;
+    let appliedRules: string[] | undefined;
+
+    if (shouldApply) {
+      const rulesToApply = Array.isArray(shouldApply) ? shouldApply : undefined;
+      const result = applyFixes(config, findings, rulesToApply);
+      fixedConfig = result.config;
+      appliedRules = result.applied;
+    }
+
     return {
       findings,
+      summary: {
+        errors: errors.length,
+        warnings: warnings.length,
+        infos: infos.length,
+        fixable: findings.filter((f) => f.fix).length,
+      },
       sparkVersion,
       jobType,
-      configKeys: Object.keys(config).length,
+      ...(fixedConfig && { fixedConfig, appliedRules }),
     };
   });
 }
