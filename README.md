@@ -36,12 +36,16 @@ A tuyere is the nozzle that feeds air to a blast furnace — the small piece tha
 ## Architecture
 
 ```
-core/     Python library — pure calculation functions, no I/O
-cli/      Python CLI — same calculations as flags + table/JSON output
-web/      TypeScript/Vite static site — same formulas running client-side
+core/                     Python library — pure calculation functions, no I/O
+cli/                      Python CLI — same calculations as flags + table/JSON output
+web/                      TypeScript/Vite static site — same formulas running client-side
+packages/control-plane/   Node/Fastify server — submit, track, and schedule Spark jobs
+packages/console/         (planned) Web UI for the control plane
 ```
 
 The core logic is implemented in Python for the CLI and tests, and ported to TypeScript for the browser. Both implementations share identical version data, formulas, and presets.
+
+The control plane is a separate server that manages Spark job lifecycle on Kubernetes — submit, validate config, track runs, stream logs, and schedule recurring jobs.
 
 ## Formulas
 
@@ -168,6 +172,12 @@ cd ../web
 npm install
 npm run dev    # dev server at localhost:5173
 npm run build  # production build with type-checking
+
+# Control plane
+cd ../packages/control-plane
+npm install
+npm test       # run tests
+npm run dev    # dev server at localhost:8420
 ```
 
 ## Contributing
@@ -176,10 +186,38 @@ See **[CONTRIBUTING.md](CONTRIBUTING.md)** for how to set up locally, add linter
 
 Found a wrong or missing linter rule? [Open an issue](https://github.com/AnvarSh1/tuyere/issues/new?template=wrong-or-missing-rule.yml).
 
+## Control Plane (in development)
+
+A Fastify + SQLite server for managing Spark jobs on Kubernetes:
+
+- **Job management** — create, list, submit, and kill Spark jobs via REST API
+- **Run tracking** — track job state (SUBMITTING → PENDING → RUNNING → SUCCEEDED/FAILED)
+- **Config validation** — lint Spark config before submission with version-aware rules
+- **Log streaming** — stream driver pod logs via Server-Sent Events
+- **Templates** — reusable job specs with parameterized placeholders
+- **Schedules** — cron-based job scheduling with concurrency policies
+- **Cluster info** — query node allocatable resources from the K8s API
+
+```bash
+cd packages/control-plane
+npm install
+npm run dev    # dev server at localhost:8420
+
+# Environment config
+TUYERE_PORT=8420           # server port
+TUYERE_DB_PATH=./tuyere.db # SQLite database path
+TUYERE_NAMESPACE=default   # default K8s namespace
+TUYERE_KUBE_CONTEXT=       # optional kubeconfig context
+```
+
+No telemetry, no cloud accounts, no external services. Talks directly to your cluster via kubeconfig.
+
 ## Roadmap
 
+In progress:
+1. **Control Plane Console** — web UI for job submission, monitoring, and log viewing
+
 Planned but not yet built:
-1. **Control Plane** — submit, validate, schedule, and monitor Spark jobs from a web UI
 2. **Spot-Readiness Checklist** — generate decommissioning and shuffle handling config
 3. **Event-Log Analyzer** — parse Spark event logs offline and feed into the calculator
 
