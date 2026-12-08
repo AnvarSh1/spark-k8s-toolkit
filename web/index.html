@@ -3,13 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Spark-on-K8s Toolkit</title>
+  <meta name="description" content="Free, open-source calculator for sizing Apache Spark executor pods on Kubernetes. Calculates memory overhead, pod packing, and generates ready-to-paste config.">
+  <meta name="theme-color" content="#e8590c">
+  <link rel="canonical" href="https://anvarsh1.github.io/spark-k8s-toolkit/">
+  <title>Spark-on-K8s Toolkit — Pod Packing Calculator</title>
   <style>
     :root {
       --bg: #f8f9fa;
       --surface: #ffffff;
       --text: #1a1a2e;
-      --text-secondary: #555;
+      --text-secondary: #495057;
       --border: #dee2e6;
       --accent: #e8590c;
       --accent-light: #fff4e6;
@@ -170,7 +173,7 @@
       font-size: 0.9rem;
     }
     .banner.warning { background: var(--accent-light); border-left: 4px solid var(--warning); }
-    .banner.error { background: #fff5f5; border-left: 4px solid var(--error); }
+    .banner.error { background: var(--warning-bg); border-left: 4px solid var(--error); }
 
     .results-grid {
       display: grid;
@@ -281,7 +284,9 @@
       <p>Pod Packing Calculator — size your Spark executors for Kubernetes</p>
     </header>
 
-    <div id="deprecation-banner" class="banner warning" style="display:none">
+    <main>
+
+    <div id="deprecation-banner" class="banner warning" role="alert" style="display:none">
       Spark 2.4 is deprecated and no longer recommended for production use.
     </div>
 
@@ -324,7 +329,7 @@
           </select>
           <div class="hint">Allocatable values are estimates</div>
         </div>
-        <div></div>
+        <div aria-hidden="true"></div>
         <div class="form-group">
           <label for="node-vcpu">Node vCPU</label>
           <input type="number" id="node-vcpu" value="8" min="1" step="1">
@@ -406,7 +411,7 @@
 
     <div class="card">
       <h2>Results</h2>
-      <div class="results-grid" id="results-grid"></div>
+      <div class="results-grid" id="results-grid" aria-live="polite"></div>
     </div>
 
     <div class="card">
@@ -428,7 +433,7 @@
       <h2>Spark Config</h2>
       <div class="snippet-wrapper">
         <pre id="config-snippet"></pre>
-        <button class="copy-btn" data-target="config-snippet">Copy</button>
+        <button class="copy-btn" data-target="config-snippet" aria-label="Copy Spark config to clipboard">Copy</button>
       </div>
     </div>
 
@@ -436,9 +441,11 @@
       <h2>SparkApplication YAML</h2>
       <div class="snippet-wrapper">
         <pre id="yaml-snippet"></pre>
-        <button class="copy-btn" data-target="yaml-snippet">Copy</button>
+        <button class="copy-btn" data-target="yaml-snippet" aria-label="Copy YAML to clipboard">Copy</button>
       </div>
     </div>
+
+    </main>
 
     <footer>
       <p>
