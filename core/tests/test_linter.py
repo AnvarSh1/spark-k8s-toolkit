@@ -79,14 +79,26 @@ class TestLintConfig:
         rules = [f.rule for f in findings]
         assert "pyspark-low-overhead" not in rules
 
-    def test_cores_exceed_limit_warning(self):
+    def test_cores_exceed_limit_no_request_error(self):
         findings = lint_config({
             "spark.executor.cores": "4",
             "spark.kubernetes.executor.limit.cores": "2",
         })
         matches = [f for f in findings if f.rule == "cores-exceed-limit"]
         assert len(matches) == 1
+        assert matches[0].severity == "error"
+        assert "request.cores is unset" in matches[0].message
+
+    def test_cores_exceed_limit_request_within_warning(self):
+        findings = lint_config({
+            "spark.executor.cores": "8",
+            "spark.kubernetes.executor.request.cores": "4",
+            "spark.kubernetes.executor.limit.cores": "5",
+        })
+        matches = [f for f in findings if f.rule == "cores-exceed-limit"]
+        assert len(matches) == 1
         assert matches[0].severity == "warning"
+        assert "throttled" in matches[0].message
 
     def test_request_cores_exceed_limit_error(self):
         findings = lint_config({
@@ -95,8 +107,9 @@ class TestLintConfig:
             "spark.kubernetes.executor.limit.cores": "3",
         })
         matches = [f for f in findings if f.rule == "cores-exceed-limit"]
-        severities = [f.severity for f in matches]
-        assert "error" in severities
+        assert len(matches) == 1
+        assert matches[0].severity == "error"
+        assert "API server will reject" in matches[0].message
 
     def test_shuffle_partitions_low(self):
         findings = lint_config({
@@ -169,3 +182,34 @@ class TestLintConfig:
         findings = lint_config({"spark.executor.memory": "6000m"})
         rules = [f.rule for f in findings]
         assert "memory-not-aligned" not in rules
+
+    def test_shuffle_partitions_high_warns_3x(self):
+        findings = lint_config({
+            "spark.executor.cores": "4",
+            "spark.executor.instances": "20",
+            "spark.sql.shuffle.partitions": "80000",
+        }, spark_version="3.x")
+        matches = [f for f in findings if f.rule == "shuffle-partitions-high"]
+        assert len(matches) == 1
+        assert matches[0].severity == "warning"
+        assert "AQE" in matches[0].message
+
+    def test_shuffle_partitions_high_warns_24(self):
+        findings = lint_config({
+            "spark.executor.cores": "4",
+            "spark.executor.instances": "20",
+            "spark.sql.shuffle.partitions": "80000",
+        }, spark_version="2.4")
+        matches = [f for f in findings if f.rule == "shuffle-partitions-high"]
+        assert len(matches) == 1
+        assert matches[0].severity == "warning"
+        assert "AQE" not in matches[0].message
+
+    def test_shuffle_partitions_8x_no_finding(self):
+        findings = lint_config({
+            "spark.executor.cores": "4",
+            "spark.executor.instances": "20",
+            "spark.sql.shuffle.partitions": "640",
+        })
+        rules = [f.rule for f in findings]
+        assert "shuffle-partitions-high" not in rules

@@ -158,6 +158,7 @@ def lint_config(
     request_cores_val = _get_float(config, "spark.kubernetes.executor.request.cores")
     shuffle_partitions = _get_int(config, "spark.sql.shuffle.partitions")
     max_executors = _get_int(config, "spark.dynamicAllocation.maxExecutors")
+    aqe_enabled = _get_bool(config, "spark.sql.adaptive.enabled")
 
     version_threshold = VERSION_THRESHOLDS.get(spark_version, "3.5.0")
 
@@ -287,22 +288,31 @@ def lint_config(
 
     # --- cores-exceed-limit ---
     if limit_cores is not None:
-        if executor_cores is not None and executor_cores > limit_cores:
-            findings.append(LintFinding(
-                rule="cores-exceed-limit",
-                severity="warning",
-                message=f"spark.executor.cores ({executor_cores}) exceeds spark.kubernetes.executor.limit.cores ({limit_cores}). Pods may be rejected by the scheduler.",
-                property_name="spark.kubernetes.executor.limit.cores",
-                docs_url=_docs(spark_version),
-            ))
         if request_cores_val is not None and request_cores_val > limit_cores:
             findings.append(LintFinding(
                 rule="cores-exceed-limit",
                 severity="error",
-                message=f"spark.kubernetes.executor.request.cores ({request_cores_val}) exceeds spark.kubernetes.executor.limit.cores ({limit_cores}). Pods will be rejected by the scheduler.",
+                message=f"spark.kubernetes.executor.request.cores ({request_cores_val}) exceeds spark.kubernetes.executor.limit.cores ({limit_cores}). The Kubernetes API server will reject the pod.",
                 property_name="spark.kubernetes.executor.limit.cores",
                 docs_url=_docs(spark_version),
             ))
+        elif executor_cores is not None and executor_cores > limit_cores:
+            if request_cores_val is not None and request_cores_val <= limit_cores:
+                findings.append(LintFinding(
+                    rule="cores-exceed-limit",
+                    severity="warning",
+                    message=f"spark.executor.cores ({executor_cores}) exceeds spark.kubernetes.executor.limit.cores ({limit_cores}), but request.cores ({request_cores_val}) is within the limit. Pods will run but executors with more task slots than CPU will be throttled.",
+                    property_name="spark.kubernetes.executor.limit.cores",
+                    docs_url=_docs(spark_version),
+                ))
+            else:
+                findings.append(LintFinding(
+                    rule="cores-exceed-limit",
+                    severity="error",
+                    message=f"spark.executor.cores ({executor_cores}) exceeds spark.kubernetes.executor.limit.cores ({limit_cores}). When request.cores is unset, Spark uses executor cores as the CPU request, so the Kubernetes API server will reject the pod.",
+                    property_name="spark.kubernetes.executor.limit.cores",
+                    docs_url=_docs(spark_version),
+                ))
 
     # --- shuffle-partitions-low ---
     total_cores = None
@@ -320,6 +330,37 @@ def lint_config(
             property_name="spark.sql.shuffle.partitions",
             docs_url=_docs(spark_version, "config"),
         ))
+
+    # --- shuffle-partitions-high (heuristic) ---
+    if total_cores is not None and shuffle_partitions is not None and total_cores > 0:
+        ratio = shuffle_partitions / total_cores
+        if ratio > 20:
+            aqe_available = spark_version in ("3.x", "4.x") and aqe_enabled is not False
+            base_msg = (
+                f"spark.sql.shuffle.partitions ({shuffle_partitions}) is {ratio:.0f}x total executor cores ({total_cores}). "
+                "Rule of thumb, not from the Spark docs: very many small tasks add scheduling and driver overhead and may produce many small output files. "
+                "This can be legitimate for very large shuffles — compare with your data size."
+            )
+            if aqe_available:
+                aqe_note = " AQE coalesces small shuffle partitions by default in Spark 3.2+, so a high starting value may be fine."
+            else:
+                aqe_note = ""
+            if ratio > 100:
+                findings.append(LintFinding(
+                    rule="shuffle-partitions-high",
+                    severity="warning",
+                    message=base_msg + aqe_note,
+                    property_name="spark.sql.shuffle.partitions",
+                    docs_url=_docs(spark_version, "config"),
+                ))
+            else:
+                findings.append(LintFinding(
+                    rule="shuffle-partitions-high",
+                    severity="info",
+                    message=base_msg + aqe_note,
+                    property_name="spark.sql.shuffle.partitions",
+                    docs_url=_docs(spark_version, "config"),
+                ))
 
     return findings
 

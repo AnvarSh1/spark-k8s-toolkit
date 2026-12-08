@@ -113,6 +113,7 @@ export function lintConfig(
   const requestCoresVal = getFloat(config, 'spark.kubernetes.executor.request.cores');
   const shufflePartitions = getInt(config, 'spark.sql.shuffle.partitions');
   const maxExecutors = getInt(config, 'spark.dynamicAllocation.maxExecutors');
+  const aqeEnabled = getBool(config, 'spark.sql.adaptive.enabled');
 
   const versionThreshold = VERSION_THRESHOLDS[sparkVersion] || '3.5.0';
 
@@ -251,23 +252,32 @@ export function lintConfig(
 
   // cores-exceed-limit
   if (limitCores !== undefined) {
-    if (executorCores !== undefined && executorCores > limitCores) {
-      findings.push({
-        rule: 'cores-exceed-limit',
-        severity: 'warning',
-        message: `spark.executor.cores (${executorCores}) exceeds spark.kubernetes.executor.limit.cores (${limitCores}). Pods may be rejected by the scheduler.`,
-        propertyName: 'spark.kubernetes.executor.limit.cores',
-        docsUrl: docs(sparkVersion),
-      });
-    }
     if (requestCoresVal !== undefined && requestCoresVal > limitCores) {
       findings.push({
         rule: 'cores-exceed-limit',
         severity: 'error',
-        message: `spark.kubernetes.executor.request.cores (${requestCoresVal}) exceeds spark.kubernetes.executor.limit.cores (${limitCores}). Pods will be rejected by the scheduler.`,
+        message: `spark.kubernetes.executor.request.cores (${requestCoresVal}) exceeds spark.kubernetes.executor.limit.cores (${limitCores}). The Kubernetes API server will reject the pod.`,
         propertyName: 'spark.kubernetes.executor.limit.cores',
         docsUrl: docs(sparkVersion),
       });
+    } else if (executorCores !== undefined && executorCores > limitCores) {
+      if (requestCoresVal !== undefined && requestCoresVal <= limitCores) {
+        findings.push({
+          rule: 'cores-exceed-limit',
+          severity: 'warning',
+          message: `spark.executor.cores (${executorCores}) exceeds spark.kubernetes.executor.limit.cores (${limitCores}), but request.cores (${requestCoresVal}) is within the limit. Pods will run but executors with more task slots than CPU will be throttled.`,
+          propertyName: 'spark.kubernetes.executor.limit.cores',
+          docsUrl: docs(sparkVersion),
+        });
+      } else {
+        findings.push({
+          rule: 'cores-exceed-limit',
+          severity: 'error',
+          message: `spark.executor.cores (${executorCores}) exceeds spark.kubernetes.executor.limit.cores (${limitCores}). When request.cores is unset, Spark uses executor cores as the CPU request, so the Kubernetes API server will reject the pod.`,
+          propertyName: 'spark.kubernetes.executor.limit.cores',
+          docsUrl: docs(sparkVersion),
+        });
+      }
     }
   }
 
@@ -285,6 +295,23 @@ export function lintConfig(
       propertyName: 'spark.sql.shuffle.partitions',
       docsUrl: docs(sparkVersion, 'config'),
     });
+  }
+
+  // shuffle-partitions-high (heuristic)
+  if (totalCores !== undefined && shufflePartitions !== undefined && totalCores > 0) {
+    const ratio = shufflePartitions / totalCores;
+    if (ratio > 20) {
+      const aqeAvailable = (sparkVersion === '3.x' || sparkVersion === '4.x') && aqeEnabled !== false;
+      const baseMsg = `spark.sql.shuffle.partitions (${shufflePartitions}) is ${Math.round(ratio)}x total executor cores (${totalCores}). Rule of thumb, not from the Spark docs: very many small tasks add scheduling and driver overhead and may produce many small output files. This can be legitimate for very large shuffles — compare with your data size.`;
+      const aqeNote = aqeAvailable ? ' AQE coalesces small shuffle partitions by default in Spark 3.2+, so a high starting value may be fine.' : '';
+      findings.push({
+        rule: 'shuffle-partitions-high',
+        severity: ratio > 100 ? 'warning' : 'info',
+        message: baseMsg + aqeNote,
+        propertyName: 'spark.sql.shuffle.partitions',
+        docsUrl: docs(sparkVersion, 'config'),
+      });
+    }
   }
 
   return findings;
