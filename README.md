@@ -6,12 +6,11 @@
 </p>
 
 <p align="center">
-  Sizing and tuning for Apache Spark on Kubernetes.<br>
-  No backend, no telemetry, no ads, no paid services.
+  Sizing and tuning for Apache Spark on Kubernetes. The calculator runs in your browser with no backend, no telemetry, no ads, no paid services.
 </p>
 
 <p align="center">
-  <a href="https://docs.tuyerelab.dev">Docs</a> · <a href="https://toolkit.tuyerelab.dev/">Live Calculator</a> · <a href="https://changelog.tuyerelab.dev">Release Notes</a> · <a href="https://github.com/AnvarSh1/tuyere">GitHub</a>
+  <a href="https://tuyerelab.dev">Home</a> · <a href="https://docs.tuyerelab.dev">Docs</a> · <a href="https://toolkit.tuyerelab.dev">Calculator</a> · <a href="https://changelog.tuyerelab.dev">Release notes</a> · <a href="https://github.com/AnvarSh1/tuyere">GitHub</a>
 </p>
 
 ---

@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const BRAND = {
   name: 'Tuyere',
   tagline: 'Sizing and tuning for Apache Spark on Kubernetes.',
+  description: 'Sizing and tuning for Apache Spark on Kubernetes. The calculator runs in your browser with no backend, no telemetry, no ads, no paid services.',
   siteUrl: 'https://toolkit.tuyerelab.dev',
   docsUrl: 'https://docs.tuyerelab.dev',
   changelogUrl: 'https://changelog.tuyerelab.dev',
