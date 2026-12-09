@@ -2,6 +2,10 @@
 
 The Helm chart creates two sets of RBAC resources: one for the control plane, one for Spark drivers.
 
+::: warning Source of truth
+The Helm template [`helm/tuyere/templates/rbac.yaml`](https://github.com/AnvarSh1/tuyere/blob/main/helm/tuyere/templates/rbac.yaml) is the source of truth for all RBAC rules. This page must be updated whenever that template changes.
+:::
+
 ## Control Plane
 
 The control plane needs to manage pods (tracking, killing, log streaming, Spark UI proxy) and allow spark-submit to create services and configmaps via server-side apply.
@@ -10,7 +14,7 @@ The control plane needs to manage pods (tracking, killing, log streaming, Spark 
 
 | Resource | Verbs | Why |
 |----------|-------|-----|
-| pods | get, list, watch, delete | Track driver pod state, kill runs, discover pods by label |
+| pods | create, get, list, watch, delete, patch | Track driver pod state, kill runs, discover pods by label, spark-submit server-side apply |
 | pods/log | get | Stream driver pod logs |
 | pods/portforward | create | Spark UI reverse proxy |
 | services | create, patch | spark-submit creates driver service (server-side apply = PATCH) |
@@ -30,9 +34,9 @@ When `sparkDriver.serviceAccount.create=true`, a ServiceAccount and Role are cre
 
 | Resource | Verbs | Why |
 |----------|-------|-----|
-| pods | get, list, watch, create, delete | Driver creates and manages executor pods |
-| services | get, create, delete | Driver creates service for executor communication |
-| configmaps | get, create, delete | Driver creates configmaps for configuration |
+| pods | create, get, list, watch, delete, patch | Driver creates and manages executor pods (server-side apply) |
+| services | create, get, delete, patch | Driver creates service for executor communication |
+| configmaps | create, get, delete, patch | Driver creates configmaps for configuration |
 
 ## Verifying RBAC
 
