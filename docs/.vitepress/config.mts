@@ -2,7 +2,8 @@ import { defineConfig } from 'vitepress';
 
 export default defineConfig({
   title: 'Tuyere',
-  description: 'Sizing, tuning, and job management for Apache Spark on Kubernetes.',
+  titleTemplate: ':title | Tuyere',
+  description: 'Sizing and tuning for Apache Spark on Kubernetes. The calculator runs in your browser with no backend, no telemetry, no ads, no paid services.',
   srcExclude: ['brand/**', 'plan.md'],
   cleanUrls: true,
   head: [
@@ -10,7 +11,7 @@ export default defineConfig({
     ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:title', content: 'Tuyere Docs' }],
-    ['meta', { property: 'og:description', content: 'Sizing, tuning, and job management for Apache Spark on Kubernetes.' }],
+    ['meta', { property: 'og:description', content: 'Sizing and tuning for Apache Spark on Kubernetes. The calculator runs in your browser with no backend, no telemetry, no ads, no paid services.' }],
     ['meta', { property: 'og:image', content: '/tuyere-mark-512.png' }],
     ['meta', { name: 'twitter:card', content: 'summary' }],
   ],
@@ -20,8 +21,9 @@ export default defineConfig({
       { text: 'Guide', link: '/guide/getting-started' },
       { text: 'API', link: '/api/' },
       { text: 'Helm', link: '/helm/' },
+      { text: 'Home', link: 'https://tuyerelab.dev' },
       { text: 'Calculator', link: 'https://toolkit.tuyerelab.dev' },
-      { text: 'Release Notes', link: 'https://changelog.tuyerelab.dev' },
+      { text: 'Release notes', link: 'https://changelog.tuyerelab.dev' },
     ],
     sidebar: {
       '/guide/': [
