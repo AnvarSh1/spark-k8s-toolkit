@@ -205,12 +205,20 @@ describe('Auth middleware', () => {
     expect(res.statusCode).toBe(200);
   });
 
-  it('rejects mismatched host header', async () => {
+  it('rejects mismatched host header on non-health endpoints', async () => {
     const res = await authApp.inject({
-      method: 'GET', url: '/api/health',
-      headers: { host: 'evil.example.com' },
+      method: 'GET', url: '/api/jobs',
+      headers: { host: 'evil.example.com', authorization: `Bearer test-token-123` },
     });
     expect(res.statusCode).toBe(421);
+  });
+
+  it('allows any host on /api/health (K8s probes use pod IP)', async () => {
+    const res = await authApp.inject({
+      method: 'GET', url: '/api/health',
+      headers: { host: '10.244.0.6:8420' },
+    });
+    expect(res.statusCode).toBe(200);
   });
 
   it('allows localhost host header', async () => {
