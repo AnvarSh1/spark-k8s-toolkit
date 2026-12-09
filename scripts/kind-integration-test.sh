@@ -244,23 +244,23 @@ echo "PASS: Spark UI endpoint reachable"
 
 # --- Kill test with a long-running job ---
 
-echo "=== Create long-running job for kill test ==="
-# PySpark sleep job — guaranteed to stay RUNNING until killed
+echo "=== Create long-running SparkPi job for kill test ==="
 LONG_JOB=$(curl -sf -X POST "$API/api/jobs" \
   -H "$AUTH_HEADER" -H 'Content-Type: application/json' \
   -d "{
-    \"name\": \"sleep-job\",
+    \"name\": \"long-pi\",
     \"namespace\": \"$NAMESPACE\",
     \"image\": \"$SPARK_IMAGE\",
-    \"mainApplicationFile\": \"local:///opt/spark/examples/src/main/python/pi.py\",
+    \"mainClass\": \"org.apache.spark.examples.SparkPi\",
+    \"mainApplicationFile\": \"local:///opt/spark/examples/jars/spark-examples_2.13-4.0.0.jar\",
     \"serviceAccount\": \"spark\",
+    \"args\": [\"1000000000\"],
     \"config\": {
       \"spark.executor.instances\": \"1\",
       \"spark.executor.cores\": \"1\",
       \"spark.executor.memory\": \"512m\",
       \"spark.driver.memory\": \"512m\",
-      \"spark.kubernetes.authenticate.driver.serviceAccountName\": \"spark\",
-      \"spark.pyspark.python\": \"python3\"
+      \"spark.kubernetes.authenticate.driver.serviceAccountName\": \"spark\"
     }
   }")
 LONG_JOB_ID=$(echo "$LONG_JOB" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
