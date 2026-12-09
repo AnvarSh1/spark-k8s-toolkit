@@ -160,7 +160,7 @@ describe('Run Status API', () => {
   });
 });
 
-describe('Auth middleware', () => {
+describe('Auth middleware (bearer)', () => {
   let authApp: FastifyInstance;
   const TEST_TOKEN = 'test-secret-token-12345';
 

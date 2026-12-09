@@ -1,37 +1,22 @@
 const BASE = '/api';
 
-function getAuthToken(): string | null {
-  try {
-    return sessionStorage.getItem('tuyere_token');
-  } catch {
-    return null;
-  }
-}
-
-export function setAuthToken(token: string): void {
-  try {
-    sessionStorage.setItem('tuyere_token', token);
-  } catch {
-    // sessionStorage unavailable
-  }
-}
-
-export function clearAuthToken(): void {
-  try {
-    sessionStorage.removeItem('tuyere_token');
-  } catch {
-    // sessionStorage unavailable
-  }
-}
+let authenticated = false;
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  const token = getAuthToken();
-  if (token) headers['Authorization'] = `Bearer ${token}`;
+  // CSRF header on non-GET requests when using cookie auth
+  if (options?.method && options.method !== 'GET') {
+    headers['X-Tuyere'] = '1';
+  }
 
-  const res = await fetch(`${BASE}${path}`, { headers, ...options });
+  const res = await fetch(`${BASE}${path}`, {
+    credentials: 'same-origin',
+    headers,
+    ...options,
+  });
 
   if (res.status === 401) {
+    authenticated = false;
     promptForToken();
     throw new Error('Authentication required');
   }
@@ -40,6 +25,34 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     throw new Error(body.error || `HTTP ${res.status}`);
   }
   return res.json();
+}
+
+export async function login(token: string): Promise<boolean> {
+  const res = await fetch(`${BASE}/login`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token }),
+  });
+  if (res.ok) {
+    authenticated = true;
+    return true;
+  }
+  return false;
+}
+
+export async function logout(): Promise<void> {
+  await fetch(`${BASE}/logout`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'X-Tuyere': '1' },
+  });
+  authenticated = false;
+  window.location.reload();
+}
+
+export function isAuthenticated(): boolean {
+  return authenticated;
 }
 
 function promptForToken(): void {
@@ -55,6 +68,7 @@ function promptForToken(): void {
       <p style="font-size:13px;color:var(--fg-muted,#888);margin:0 0 16px">Enter the control plane token to continue.</p>
       <input id="tuyere-token-input" type="password" placeholder="Bearer token"
         style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid var(--border,#333);background:var(--bg,#111);color:var(--fg,#eee);font-size:14px;box-sizing:border-box">
+      <div id="tuyere-login-error" style="color:#e55;font-size:13px;margin-top:8px" hidden></div>
       <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">
         <button id="tuyere-token-cancel" class="btn" style="background:transparent">Cancel</button>
         <button id="tuyere-token-submit" class="btn btn-primary">Connect</button>
@@ -65,12 +79,17 @@ function promptForToken(): void {
   const input = document.getElementById('tuyere-token-input') as HTMLInputElement;
   input.focus();
 
-  const submit = () => {
+  const submit = async () => {
     const val = input.value.trim();
-    if (val) {
-      setAuthToken(val);
+    if (!val) return;
+    const ok = await login(val);
+    if (ok) {
       dialog.remove();
       window.location.reload();
+    } else {
+      const err = document.getElementById('tuyere-login-error')!;
+      err.hidden = false;
+      err.textContent = 'Invalid token.';
     }
   };
 

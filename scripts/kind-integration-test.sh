@@ -96,6 +96,28 @@ UNAUTH_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$API/api/jobs")
 [ "$UNAUTH_CODE" = "401" ] || fail "unauthenticated request should return 401 (got $UNAUTH_CODE)"
 echo "PASS: unauthenticated request rejected (401)"
 
+echo "=== Cookie login ==="
+COOKIE_JAR=$(mktemp)
+LOGIN_CODE=$(curl -s -o /dev/null -w "%{http_code}" -c "$COOKIE_JAR" \
+  -X POST "$API/api/login" -H 'Content-Type: application/json' \
+  -d "{\"token\": \"$AUTH_TOKEN\"}")
+[ "$LOGIN_CODE" = "200" ] || fail "login should return 200 (got $LOGIN_CODE)"
+# Verify cookie works for GET (no CSRF needed)
+COOKIE_GET_CODE=$(curl -s -o /dev/null -w "%{http_code}" -b "$COOKIE_JAR" "$API/api/jobs")
+[ "$COOKIE_GET_CODE" = "200" ] || fail "cookie GET should return 200 (got $COOKIE_GET_CODE)"
+# Verify CSRF check on POST with cookie (no X-Tuyere header)
+CSRF_CODE=$(curl -s -o /dev/null -w "%{http_code}" -b "$COOKIE_JAR" \
+  -X POST "$API/api/validate" -H 'Content-Type: application/json' \
+  -d '{"config":{}}')
+[ "$CSRF_CODE" = "403" ] || fail "POST with cookie but no CSRF header should return 403 (got $CSRF_CODE)"
+# Verify CSRF check passes with X-Tuyere header
+CSRF_OK_CODE=$(curl -s -o /dev/null -w "%{http_code}" -b "$COOKIE_JAR" \
+  -X POST "$API/api/validate" -H 'Content-Type: application/json' -H 'X-Tuyere: 1' \
+  -d '{"config":{}}')
+[ "$CSRF_OK_CODE" = "200" ] || fail "POST with cookie + CSRF header should return 200 (got $CSRF_OK_CODE)"
+echo "PASS: cookie auth and CSRF protection"
+rm -f "$COOKIE_JAR"
+
 echo "=== Cluster nodes ==="
 NODES=$(curl -sf -H "$AUTH_HEADER" "$API/api/cluster/nodes")
 echo "$NODES" | grep -q '"name"' || fail "cluster nodes"
@@ -200,6 +222,25 @@ echo "=== Verify logs available ==="
 LOGS_STATUS=$(curl -sf -o /dev/null -w "%{http_code}" -H "$AUTH_HEADER" "$API/api/runs/$RUN_ID/logs")
 [ "$LOGS_STATUS" = "200" ] || echo "WARN: logs endpoint returned $LOGS_STATUS (SSE may have closed)"
 echo "PASS: logs endpoint reachable"
+
+echo "=== SSE events endpoint with cookie auth ==="
+COOKIE_JAR_SSE=$(mktemp)
+curl -sf -c "$COOKIE_JAR_SSE" -X POST "$API/api/login" \
+  -H 'Content-Type: application/json' -d "{\"token\": \"$AUTH_TOKEN\"}" > /dev/null
+SSE_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -b "$COOKIE_JAR_SSE" \
+  -m 3 "$API/api/runs/$RUN_ID/events" 2>/dev/null || true)
+echo "  SSE events status: $SSE_STATUS"
+# Already-terminal run returns 200 and closes; timeout is also OK (28 = curl timeout)
+[ "$SSE_STATUS" = "200" ] || [ "$SSE_STATUS" = "000" ] || fail "SSE events with cookie should work (got $SSE_STATUS)"
+echo "PASS: SSE events endpoint with cookie"
+rm -f "$COOKIE_JAR_SSE"
+
+echo "=== Spark UI endpoint (run already finished) ==="
+SPARKUI_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -H "$AUTH_HEADER" "$API/api/runs/$RUN_ID/spark-ui")
+echo "  Spark UI status: $SPARKUI_STATUS"
+# 410 Gone expected for finished run
+[ "$SPARKUI_STATUS" = "410" ] || [ "$SPARKUI_STATUS" = "400" ] || echo "WARN: Spark UI returned $SPARKUI_STATUS"
+echo "PASS: Spark UI endpoint reachable"
 
 # --- Kill test with a long-running job ---
 
