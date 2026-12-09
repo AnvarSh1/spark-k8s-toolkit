@@ -1,0 +1,66 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/anvarsh1/tuyere
+  tag: ""  # defaults to appVersion
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  name: tuyere
+  annotations: {}
+
+rbac:
+  create: true
+  clusterNodes: false  # enable to allow listing cluster nodes (requires ClusterRole)
+
+service:
+  type: ClusterIP
+  port: 8420
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: tuyere.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+auth:
+  existingSecret: ""  # name of Secret containing the auth token
+  secretKey: token     # key within the Secret
+
+config:
+  port: 8420
+  host: "0.0.0.0"
+  namespace: default
+  sparkSubmitPath: /opt/spark/bin/spark-submit
+  logRetainLines: 10000
+  labelPrefix: tuyerelab.dev
+  allowedHosts: ""  # comma-separated extra allowed Host header values (for ingress)
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: ""
+  accessMode: ReadWriteOnce
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+sparkDriver:
+  serviceAccount:
+    create: false  # create a ServiceAccount + Role for Spark driver pods
+    name: spark    # name of the driver ServiceAccount
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

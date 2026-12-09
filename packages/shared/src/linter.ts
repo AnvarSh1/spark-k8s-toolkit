@@ -1,9 +1,19 @@
+// Extends LintFinding with an optional structured fix.
+
 export interface LintFinding {
   rule: string;
   severity: 'info' | 'warning' | 'error';
   message: string;
   propertyName: string;
   docsUrl: string;
+  fix?: StructuredFix;
+}
+
+export interface StructuredFix {
+  property: string;
+  value: string;
+  reason: string;
+  heuristic: boolean;
 }
 
 interface PropertyInfo {
@@ -139,6 +149,12 @@ export function lintConfig(
       message: `Executor cores set to ${executorCores}. Rule of thumb, not from the Spark docs: values above 5 increase GC pressure and reduce parallelism. Consider 4-5 cores per executor.`,
       propertyName: 'spark.executor.cores',
       docsUrl: docs(sparkVersion),
+      fix: {
+        property: 'spark.executor.cores',
+        value: '5',
+        reason: 'Reduce to 5 cores per executor for better parallelism',
+        heuristic: true,
+      },
     });
   }
 
@@ -146,12 +162,19 @@ export function lintConfig(
   if (executorMemory !== undefined && overhead !== undefined) {
     const ratio = overhead / executorMemory;
     if (ratio < 0.10) {
+      const recommended = Math.max(384, Math.round(executorMemory * 0.10));
       findings.push({
         rule: 'overhead-too-low',
         severity: 'warning',
         message: `Memory overhead (${overhead} MiB) is ${Math.round(ratio * 100)}% of executor memory. Below 10% risks OOMKilled pods. Spark default is max(384 MiB, 10%).`,
         propertyName: 'spark.executor.memoryOverhead',
         docsUrl: docs(sparkVersion),
+        fix: {
+          property: 'spark.executor.memoryOverhead',
+          value: `${recommended}m`,
+          reason: `Set to ${recommended} MiB (10% of executor memory, minimum 384 MiB)`,
+          heuristic: false,
+        },
       });
     }
     if (ratio > 0.50) {
@@ -177,6 +200,12 @@ export function lintConfig(
         message: `For non-JVM jobs (${jobType}), Spark defaults memoryOverheadFactor to 0.40. The configured overhead is below that threshold, which risks OOMKilled pods from Python/R worker memory.`,
         propertyName: 'spark.executor.memoryOverheadFactor',
         docsUrl: docs(sparkVersion),
+        fix: {
+          property: 'spark.executor.memoryOverheadFactor',
+          value: '0.4',
+          reason: 'Set to Spark default for non-JVM jobs',
+          heuristic: false,
+        },
       });
     }
   }
@@ -191,6 +220,12 @@ export function lintConfig(
         message: 'Dynamic allocation enabled without shuffle service or shuffle tracking. Executors with shuffle data will be killed, causing recomputation. Enable spark.dynamicAllocation.shuffleTracking.enabled (Spark 3.x+).',
         propertyName: 'spark.dynamicAllocation.shuffleTracking.enabled',
         docsUrl: docs(sparkVersion),
+        fix: sparkVersion !== '2.4' ? {
+          property: 'spark.dynamicAllocation.shuffleTracking.enabled',
+          value: 'true',
+          reason: 'Enable shuffle tracking to protect shuffle data during dynamic allocation',
+          heuristic: false,
+        } : undefined,
       });
     }
   }
@@ -203,6 +238,12 @@ export function lintConfig(
       message: 'Consider enabling spark.decommission.enabled for graceful executor shutdown on Kubernetes. Prevents data loss during scale-down.',
       propertyName: 'spark.decommission.enabled',
       docsUrl: docs(sparkVersion),
+      fix: sparkVersion !== '2.4' ? {
+        property: 'spark.decommission.enabled',
+        value: 'true',
+        reason: 'Enable graceful executor decommissioning',
+        heuristic: false,
+      } : undefined,
     });
   }
 
@@ -225,6 +266,12 @@ export function lintConfig(
       message: 'Driver memory not set, defaults to 1g. Set explicitly for predictable behavior, especially with large collect() or broadcast joins.',
       propertyName: 'spark.driver.memory',
       docsUrl: docs(sparkVersion, 'config'),
+      fix: {
+        property: 'spark.driver.memory',
+        value: '2g',
+        reason: 'Set driver memory explicitly (2g is a common starting point)',
+        heuristic: true,
+      },
     });
   }
 
@@ -259,6 +306,12 @@ export function lintConfig(
         message: `spark.kubernetes.executor.request.cores (${requestCoresVal}) exceeds spark.kubernetes.executor.limit.cores (${limitCores}). The Kubernetes API server will reject the pod.`,
         propertyName: 'spark.kubernetes.executor.limit.cores',
         docsUrl: docs(sparkVersion),
+        fix: {
+          property: 'spark.kubernetes.executor.request.cores',
+          value: String(limitCores),
+          reason: `Set request.cores to match limit.cores (${limitCores})`,
+          heuristic: false,
+        },
       });
     } else if (executorCores !== undefined && executorCores > limitCores) {
       if (requestCoresVal !== undefined && requestCoresVal <= limitCores) {
@@ -276,6 +329,12 @@ export function lintConfig(
           message: `spark.executor.cores (${executorCores}) exceeds spark.kubernetes.executor.limit.cores (${limitCores}). When request.cores is unset, Spark uses executor cores as the CPU request, so the Kubernetes API server will reject the pod.`,
           propertyName: 'spark.kubernetes.executor.limit.cores',
           docsUrl: docs(sparkVersion),
+          fix: {
+            property: 'spark.executor.cores',
+            value: String(limitCores),
+            reason: `Reduce executor cores to match limit (${limitCores})`,
+            heuristic: false,
+          },
         });
       }
     }
@@ -294,6 +353,12 @@ export function lintConfig(
       message: `spark.sql.shuffle.partitions (${shufflePartitions}) is lower than total executor cores (${totalCores}). Some cores will be idle during shuffles. Note: adaptive query execution (AQE) can only reduce partitions, not add them.`,
       propertyName: 'spark.sql.shuffle.partitions',
       docsUrl: docs(sparkVersion, 'config'),
+      fix: {
+        property: 'spark.sql.shuffle.partitions',
+        value: String(totalCores * 2),
+        reason: `Set to ${totalCores * 2} (2x total cores) for balanced parallelism`,
+        heuristic: true,
+      },
     });
   }
 
@@ -342,4 +407,23 @@ export function detectJobTypeFromConfig(text: string): string | null {
   if (lower.includes('type: python') || lower.includes('type: pyspark')) return 'pyspark';
   if (lower.includes('.py') && (text.includes('mainApplicationFile') || text.includes('main-application-file'))) return 'pyspark';
   return null;
+}
+
+export function applyFixes(
+  config: Record<string, string>,
+  findings: LintFinding[],
+  rules?: string[],
+): { config: Record<string, string>; applied: string[] } {
+  const result = { ...config };
+  const applied: string[] = [];
+
+  for (const finding of findings) {
+    if (!finding.fix) continue;
+    if (rules && !rules.includes(finding.rule)) continue;
+
+    result[finding.fix.property] = finding.fix.value;
+    applied.push(finding.rule);
+  }
+
+  return { config: result, applied };
 }

@@ -1,4 +1,4 @@
-import type { SparkVersion } from './types';
+import type { SparkVersion } from './types.js';
 
 export interface VersionInfo {
   label: string;

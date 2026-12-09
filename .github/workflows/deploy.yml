@@ -33,13 +33,15 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
-      - name: Install web dependencies and type-check
-        working-directory: web
+      - name: Install dependencies and build shared package
         run: |
-          npm ci
-          npx tsc --noEmit
+          rm -rf node_modules package-lock.json && npm install
+          cd packages/shared && npx tsc
+
+      - name: Type-check web app
+        run: cd web && npx tsc --noEmit
 
   build:
     needs: test
@@ -50,13 +52,15 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
+
+      - name: Install dependencies and build shared package
+        run: |
+          rm -rf node_modules package-lock.json && npm install
+          cd packages/shared && npx tsc
 
       - name: Build web app
-        working-directory: web
-        run: |
-          npm ci
-          npm run build
+        run: cd web && npm run build
 
       - uses: actions/configure-pages@v4
 

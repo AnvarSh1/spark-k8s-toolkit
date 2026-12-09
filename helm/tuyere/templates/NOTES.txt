@@ -1,0 +1,51 @@
+{{ include "tuyere.fullname" . }} has been installed.
+
+{{- if not .Values.auth.existingSecret }}
+
+⚠️  WARNING: No auth token is configured!
+
+    The control plane API is accessible without authentication.
+    Anyone who can reach the service can submit and kill Spark jobs.
+
+    To enable authentication:
+
+      1. Create a Kubernetes secret with your token:
+
+           kubectl create secret generic tuyere-auth \
+             --namespace {{ .Release.Namespace }} \
+             --from-literal=token=YOUR_SECRET_TOKEN
+
+      2. Upgrade the release with the secret:
+
+           helm upgrade {{ .Release.Name }} tuyere \
+             --set auth.existingSecret=tuyere-auth
+
+{{- else }}
+
+    Auth token loaded from secret "{{ .Values.auth.existingSecret }}".
+
+{{- end }}
+
+{{- if .Values.ingress.enabled }}
+{{- if .Values.config.allowedHosts }}
+
+    Ingress is enabled. Allowed hosts: {{ .Values.config.allowedHosts }}
+    Requests with other Host headers are rejected (DNS rebinding protection).
+
+{{- else }}
+
+    Ingress is enabled but config.allowedHosts is empty.
+    Set it to the hostnames your ingress uses so requests are not
+    rejected by the Host header check:
+
+      --set config.allowedHosts="tuyere.example.com"
+
+{{- end }}
+{{- end }}
+
+    Port-forward for local access:
+
+      kubectl port-forward svc/{{ include "tuyere.fullname" . }} 8420:{{ .Values.service.port }} \
+        --namespace {{ .Release.Namespace }}
+
+    Then open http://localhost:8420

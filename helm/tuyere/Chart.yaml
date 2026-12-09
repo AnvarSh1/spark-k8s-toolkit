@@ -1,0 +1,6 @@
+apiVersion: v2
+name: tuyere
+description: Control plane for sizing, tuning, and managing Apache Spark on Kubernetes
+version: 0.1.0
+appVersion: "0.1.0"
+type: application

@@ -1,7 +1,5 @@
-import { calculate, calculateCost } from './calculator';
-import { detectJobTypeFromConfig, lintConfig, parseSparkConfig } from './linter';
-import { PRESETS } from './presets';
-import type { AllocationMode, CalculatorInput, CostInput, DynamicAllocationConfig, JobType, SparkVersion } from './types';
+import { calculate, calculateCost, detectJobTypeFromConfig, lintConfig, parseSparkConfig, PRESETS } from '@tuyere/shared';
+import type { AllocationMode, CalculatorInput, CostInput, DynamicAllocationConfig, JobType, SparkVersion } from '@tuyere/shared';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
