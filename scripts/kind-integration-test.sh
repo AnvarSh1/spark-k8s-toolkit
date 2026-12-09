@@ -245,6 +245,8 @@ echo "PASS: Spark UI endpoint reachable"
 # --- Kill test with a long-running job ---
 
 echo "=== Create long-running SparkPi job for kill test ==="
+# Executor requests 512g — unschedulable on a kind node, so the driver
+# stays RUNNING indefinitely waiting for an executor to appear.
 LONG_JOB=$(curl -sf -X POST "$API/api/jobs" \
   -H "$AUTH_HEADER" -H 'Content-Type: application/json' \
   -d "{
@@ -254,11 +256,10 @@ LONG_JOB=$(curl -sf -X POST "$API/api/jobs" \
     \"mainClass\": \"org.apache.spark.examples.SparkPi\",
     \"mainApplicationFile\": \"local:///opt/spark/examples/jars/spark-examples_2.13-4.0.0.jar\",
     \"serviceAccount\": \"spark\",
-    \"args\": [\"1000000000\"],
     \"config\": {
       \"spark.executor.instances\": \"1\",
       \"spark.executor.cores\": \"1\",
-      \"spark.executor.memory\": \"512m\",
+      \"spark.executor.memory\": \"512g\",
       \"spark.driver.memory\": \"512m\",
       \"spark.kubernetes.authenticate.driver.serviceAccountName\": \"spark\"
     }
