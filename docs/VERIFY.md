@@ -53,7 +53,7 @@ These linter rules are based on community best practices, not official Spark doc
 | Spark driver SA needs create on pods, services, configmaps | [Spark 4.0 K8s Prerequisites](https://spark.apache.org/docs/4.0.0/running-on-kubernetes.html#prerequisites) — "must be allowed to create pods, services and configmaps" |
 | A namespace-scoped Role is sufficient (driver creates executors in same namespace) | [Spark 4.0 K8s RBAC](https://spark.apache.org/docs/4.0.0/running-on-kubernetes.html#rbac) — "sufficient privileges within the namespace" |
 | Control plane needs get/list/watch/delete pods, get pods/log, create pods/portforward | Derived from control plane code (tracker, log streaming, Spark UI proxy). Not from Spark docs. |
-| Control plane needs services and configmaps verbs | spark-submit creates these resources when submitting in cluster mode. Exact verbs beyond "create" are unverified — we grant full CRUD to avoid silent failures. |
+| Control plane and driver need `patch` on pods, services, configmaps | Spark 4.0 uses fabric8 server-side apply (PATCH with fieldManager). Verified in CI: without `patch`, spark-submit fails with 403 on service PATCH. |
 | PersistentVolumeClaims not included in default RBAC | Spark docs do not list PVC permissions as a requirement for the submitter. Some workloads may need them (e.g., shuffle data on PVCs); add manually if needed. |
 | spark-submit inside a pod needs CA cert and token for K8s API auth | [Spark 4.0 K8s Auth](https://spark.apache.org/docs/4.0.0/running-on-kubernetes.html#rbac) — `spark.kubernetes.authenticate.submission.caCertFile` and `oauthTokenFile` point to the mounted service account credentials |
 
