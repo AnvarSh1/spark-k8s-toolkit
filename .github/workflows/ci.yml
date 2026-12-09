@@ -20,6 +20,29 @@ jobs:
       - run: pip install -e "core[dev]"
       - run: cd core && python -m pytest -v
 
+  wheel-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install build
+      - run: cd core && python -m build
+      - name: Install wheel in isolated venv
+        run: |
+          python -m venv /tmp/whl-test
+          /tmp/whl-test/bin/pip install core/dist/tuyere-*.whl pytest
+      - name: Run package tests from wheel
+        run: /tmp/whl-test/bin/pytest core/tests/test_package.py -v
+      - name: Smoke-test CLI
+        run: |
+          /tmp/whl-test/bin/tuyere --list-presets
+          /tmp/whl-test/bin/tuyere --preset m5.2xlarge --cores 4 --executor-memory 8192 --executors 20 --json
+
   shared-tests:
     runs-on: ubuntu-latest
     steps:

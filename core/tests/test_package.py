@@ -23,12 +23,13 @@ def test_console_script_entry_point():
 
 def test_cli_help_runs():
     result = subprocess.run(
-        [sys.executable, "-m", "tuyere.cli", "--help"],
+        [sys.executable, "-m", "tuyere", "--help"],
         capture_output=True,
         text=True,
     )
     assert result.returncode == 0
-    assert "tuyere" in result.stdout.lower()
+    output = (result.stdout + result.stderr).lower()
+    assert "tuyere" in output
 
 
 def test_public_api_imports():
