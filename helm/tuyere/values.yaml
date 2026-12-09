@@ -39,7 +39,7 @@ config:
   namespace: default
   sparkSubmitPath: /opt/spark/bin/spark-submit
   logRetainLines: 10000
-  labelPrefix: tuyere.dev
+  labelPrefix: tuyerelab.dev
   allowedHosts: ""  # comma-separated extra allowed Host header values (for ingress)
 
 persistence:

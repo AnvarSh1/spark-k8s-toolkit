@@ -13,7 +13,7 @@ const baseConfig: Config = {
   defaultServiceAccount: 'spark',
   sparkSubmitPath: 'spark-submit',
   logRetainLines: 10000,
-  labelPrefix: 'tuyere.dev',
+  labelPrefix: 'tuyerelab.dev',
 };
 
 let db: Db;

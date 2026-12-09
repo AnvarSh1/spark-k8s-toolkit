@@ -23,7 +23,7 @@ const config: Config = {
   defaultServiceAccount: 'spark',
   sparkSubmitPath: resolve(__dirname, 'fake-spark-submit.sh'),
   logRetainLines: 10000,
-  labelPrefix: 'tuyere.dev',
+  labelPrefix: 'tuyerelab.dev',
 };
 
 let app: FastifyInstance;

@@ -10,7 +10,7 @@ const baseConfig: Config = {
   defaultServiceAccount: 'spark',
   sparkSubmitPath: 'spark-submit',
   logRetainLines: 10000,
-  labelPrefix: 'tuyere.dev',
+  labelPrefix: 'tuyerelab.dev',
 };
 
 const baseInput = {
@@ -100,13 +100,13 @@ describe('buildSparkSubmitArgs', () => {
     const { args } = buildSparkSubmitArgs(input, 'https://k8s.local:6443', 'run-1', 'job-1', baseConfig);
 
     const confValues = args.filter((_, i) => i > 0 && args[i - 1] === '--conf');
-    const labelConfs = confValues.filter((v) => v.includes('tuyere.dev'));
+    const labelConfs = confValues.filter((v) => v.includes('tuyerelab.dev'));
 
     expect(labelConfs.length).toBe(4);
-    expect(labelConfs.some((c) => c.includes('driver.label.tuyere.dev/job-id=job-1'))).toBe(true);
-    expect(labelConfs.some((c) => c.includes('driver.label.tuyere.dev/run-id=run-1'))).toBe(true);
-    expect(labelConfs.some((c) => c.includes('executor.label.tuyere.dev/job-id=job-1'))).toBe(true);
-    expect(labelConfs.some((c) => c.includes('executor.label.tuyere.dev/run-id=run-1'))).toBe(true);
+    expect(labelConfs.some((c) => c.includes('driver.label.tuyerelab.dev/job-id=job-1'))).toBe(true);
+    expect(labelConfs.some((c) => c.includes('driver.label.tuyerelab.dev/run-id=run-1'))).toBe(true);
+    expect(labelConfs.some((c) => c.includes('executor.label.tuyerelab.dev/job-id=job-1'))).toBe(true);
+    expect(labelConfs.some((c) => c.includes('executor.label.tuyerelab.dev/run-id=run-1'))).toBe(true);
   });
 
   it('user config overrides defaults', () => {
