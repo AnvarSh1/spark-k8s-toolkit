@@ -7,8 +7,9 @@ export function registerSecurityMiddleware(app: FastifyInstance, config: Config)
 
   app.addHook('onRequest', async (request, reply) => {
     // Host header validation (DNS rebinding protection)
+    // Skip for health — K8s probes send the pod IP as Host header
     const host = (request.headers.host ?? '').replace(/:\d+$/, '');
-    if (host && !allowedHostSet.has(host)) {
+    if (host && !allowedHostSet.has(host) && request.url !== '/api/health') {
       return reply.status(421).send({ error: 'Misdirected request' });
     }
 
