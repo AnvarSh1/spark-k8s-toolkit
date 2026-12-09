@@ -29,6 +29,15 @@
 - Estimates cluster cost (on-demand vs spot)
 - Supports Spark 2.4, 3.x, and 4.x with version-specific properties and docs links
 
+It also includes a **control plane** for managing Spark jobs on Kubernetes:
+
+- Submit, track, and kill Spark jobs via REST API or console UI
+- Stream driver pod logs in real time via Server-Sent Events
+- Lint Spark config before submission with the same version-aware rules
+- Reusable job templates and cron-based scheduling
+- Reverse-proxy into driver pod Spark UI
+- Deploy with the included Helm chart (RBAC, auth, ingress support)
+
 ### Why the name?
 
 A tuyere is the nozzle that feeds air to a blast furnace — the small piece that makes the whole thing work efficiently. That is what this tool does for Spark on Kubernetes: it helps you feed the right resources to your cluster so nothing is wasted.
