@@ -1,3 +1,5 @@
+__version__ = "0.1.0"
+
 from tuyere.calculator import calculate, calculate_cost
 from tuyere.linter import detect_job_type_from_config, lint_config, parse_spark_config
 from tuyere.types import (

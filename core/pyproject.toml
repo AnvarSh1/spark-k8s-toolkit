@@ -6,15 +6,48 @@ build-backend = "setuptools.build_meta"
 name = "tuyere"
 version = "0.1.0"
 description = "Sizing and tuning for Apache Spark on Kubernetes"
+readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
 dependencies = []
+authors = [
+    { name = "Anvar Shirinbayli" },
+]
+keywords = [
+    "spark",
+    "kubernetes",
+    "k8s",
+    "sizing",
+    "tuning",
+    "executor",
+    "pod-packing",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: System :: Clustering",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://tuyerelab.dev"
+Documentation = "https://docs.tuyerelab.dev"
+Repository = "https://github.com/AnvarSh1/tuyere"
+Changelog = "https://changelog.tuyerelab.dev"
 
 [project.scripts]
 tuyere = "tuyere.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0"]
+dev = ["pytest>=7.0", "build>=1.0"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
