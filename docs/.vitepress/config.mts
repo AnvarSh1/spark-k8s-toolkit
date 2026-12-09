@@ -45,6 +45,7 @@ export default defineConfig({
           items: [
             { text: 'Linter Rules', link: '/guide/linter-rules' },
             { text: 'Formulas', link: '/guide/formulas' },
+            { text: 'Releasing', link: '/guide/releasing' },
             { text: 'Verification Status', link: '/VERIFY' },
           ],
         },
