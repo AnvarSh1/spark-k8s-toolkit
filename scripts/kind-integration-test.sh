@@ -6,6 +6,8 @@ IMAGE_TAG="${IMAGE_TAG:-test}"
 NAMESPACE="${NAMESPACE:-default}"
 SPARK_IMAGE="${SPARK_IMAGE:-apache/spark:4.0.0}"
 API="http://localhost:8420"
+AUTH_TOKEN="$(openssl rand -hex 32)"
+AUTH_HEADER="Authorization: Bearer $AUTH_TOKEN"
 PF_PID=""
 
 cleanup() {
@@ -56,6 +58,11 @@ docker save "$SPARK_IMAGE" -o /tmp/spark-image.tar
 docker exec -i "$CLUSTER_NAME-control-plane" ctr --namespace=k8s.io images import --digests --snapshotter=overlayfs - < /tmp/spark-image.tar
 rm -f /tmp/spark-image.tar
 
+echo "=== Creating auth secret ==="
+kubectl create secret generic tuyere-auth \
+  --namespace "$NAMESPACE" \
+  --from-literal=token="$AUTH_TOKEN"
+
 echo "=== Installing Helm chart ==="
 helm install tuyere helm/tuyere \
   --namespace "$NAMESPACE" \
@@ -63,6 +70,7 @@ helm install tuyere helm/tuyere \
   --set image.tag="$IMAGE_TAG" \
   --set image.pullPolicy=Never \
   --set rbac.clusterNodes=true \
+  --set auth.existingSecret=tuyere-auth \
   --set sparkDriver.serviceAccount.create=true \
   --set sparkDriver.serviceAccount.name=spark \
   --wait --timeout 180s || { debug_info; exit 1; }
@@ -78,37 +86,42 @@ sleep 3
 
 # --- Basic API tests ---
 
-echo "=== Health check ==="
+echo "=== Health check (no auth required) ==="
 HEALTH=$(curl -sf "$API/api/health")
 echo "$HEALTH" | grep -q '"status":"ok"' || fail "health check"
 echo "PASS: health check"
 
+echo "=== Auth rejection ==="
+UNAUTH_CODE=$(curl -s -o /dev/null -w "%{http_code}" "$API/api/jobs")
+[ "$UNAUTH_CODE" = "401" ] || fail "unauthenticated request should return 401 (got $UNAUTH_CODE)"
+echo "PASS: unauthenticated request rejected (401)"
+
 echo "=== Cluster nodes ==="
-NODES=$(curl -sf "$API/api/cluster/nodes")
+NODES=$(curl -sf -H "$AUTH_HEADER" "$API/api/cluster/nodes")
 echo "$NODES" | grep -q '"name"' || fail "cluster nodes"
 echo "PASS: cluster nodes"
 
 echo "=== Validate endpoint ==="
 VALIDATE=$(curl -sf -X POST "$API/api/validate" \
-  -H 'Content-Type: application/json' \
+  -H "$AUTH_HEADER" -H 'Content-Type: application/json' \
   -d '{"config":{"spark.executor.memory":"1g","spark.executor.cores":"4"}}')
 echo "$VALIDATE" | grep -q '"findings"' || fail "validate"
 echo "PASS: validate"
 
 echo "=== Validate with applyFixes ==="
 FIXED=$(curl -sf -X POST "$API/api/validate" \
-  -H 'Content-Type: application/json' \
+  -H "$AUTH_HEADER" -H 'Content-Type: application/json' \
   -d '{"config":{"spark.executor.memory":"1g","spark.executor.cores":"8"},"applyFixes":true}')
 echo "$FIXED" | grep -q '"fixedConfig"' || fail "validate applyFixes"
 echo "PASS: validate applyFixes"
 
 echo "=== Template CRUD ==="
 TPL=$(curl -sf -X POST "$API/api/templates" \
-  -H 'Content-Type: application/json' \
+  -H "$AUTH_HEADER" -H 'Content-Type: application/json' \
   -d '{"name":"test-tpl","description":"Integration test","spec":"{}","parameters":"[]"}')
 TPL_ID=$(echo "$TPL" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
 [ -n "$TPL_ID" ] || fail "template create"
-curl -sf -X DELETE "$API/api/templates/$TPL_ID" > /dev/null
+curl -sf -H "$AUTH_HEADER" -X DELETE "$API/api/templates/$TPL_ID" > /dev/null
 echo "PASS: template CRUD"
 
 # --- Real Spark job submission ---
@@ -125,7 +138,7 @@ kubectl exec "$POD_NAME" --namespace "$NAMESPACE" -- ls -la /opt/spark/bin/spark
 
 echo "=== Create SparkPi job ==="
 JOB=$(curl -sf -X POST "$API/api/jobs" \
-  -H 'Content-Type: application/json' \
+  -H "$AUTH_HEADER" -H 'Content-Type: application/json' \
   -d "{
     \"name\": \"spark-pi\",
     \"namespace\": \"$NAMESPACE\",
@@ -146,7 +159,7 @@ JOB_ID=$(echo "$JOB" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
 echo "PASS: job created ($JOB_ID)"
 
 echo "=== Submit job ==="
-SUBMIT=$(curl -s -w "\nHTTP_CODE:%{http_code}" -X POST "$API/api/jobs/$JOB_ID/submit")
+SUBMIT=$(curl -s -w "\nHTTP_CODE:%{http_code}" -H "$AUTH_HEADER" -X POST "$API/api/jobs/$JOB_ID/submit")
 SUBMIT_CODE=$(echo "$SUBMIT" | grep 'HTTP_CODE:' | cut -d: -f2)
 SUBMIT_BODY=$(echo "$SUBMIT" | grep -v 'HTTP_CODE:')
 echo "  Submit response ($SUBMIT_CODE): $SUBMIT_BODY"
@@ -159,7 +172,7 @@ echo "=== Polling run status (up to 5 min) ==="
 MAX_POLLS=60
 POLL=0
 while [ $POLL -lt $MAX_POLLS ]; do
-  STATUS=$(curl -sf "$API/api/runs/$RUN_ID/status" || echo '{"state":"UNKNOWN"}')
+  STATUS=$(curl -sf -H "$AUTH_HEADER" "$API/api/runs/$RUN_ID/status" || echo '{"state":"UNKNOWN"}')
   STATE=$(echo "$STATUS" | grep -o '"state":"[^"]*"' | head -1 | cut -d'"' -f4)
   echo "  Poll $POLL: state=$STATE"
 
@@ -179,12 +192,12 @@ if [ $POLL -ge $MAX_POLLS ]; then
 fi
 
 echo "=== Verify run in history ==="
-RUNS=$(curl -sf "$API/api/jobs/$JOB_ID/runs")
+RUNS=$(curl -sf -H "$AUTH_HEADER" "$API/api/jobs/$JOB_ID/runs")
 echo "$RUNS" | grep -q "SUCCEEDED" || fail "run not in history"
 echo "PASS: run in history"
 
 echo "=== Verify logs available ==="
-LOGS_STATUS=$(curl -sf -o /dev/null -w "%{http_code}" "$API/api/runs/$RUN_ID/logs")
+LOGS_STATUS=$(curl -sf -o /dev/null -w "%{http_code}" -H "$AUTH_HEADER" "$API/api/runs/$RUN_ID/logs")
 [ "$LOGS_STATUS" = "200" ] || echo "WARN: logs endpoint returned $LOGS_STATUS (SSE may have closed)"
 echo "PASS: logs endpoint reachable"
 
@@ -193,7 +206,7 @@ echo "PASS: logs endpoint reachable"
 echo "=== Create long-running job for kill test ==="
 # PySpark sleep job — guaranteed to stay RUNNING until killed
 LONG_JOB=$(curl -sf -X POST "$API/api/jobs" \
-  -H 'Content-Type: application/json' \
+  -H "$AUTH_HEADER" -H 'Content-Type: application/json' \
   -d "{
     \"name\": \"sleep-job\",
     \"namespace\": \"$NAMESPACE\",
@@ -212,7 +225,7 @@ LONG_JOB=$(curl -sf -X POST "$API/api/jobs" \
 LONG_JOB_ID=$(echo "$LONG_JOB" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
 [ -n "$LONG_JOB_ID" ] || fail "long job create"
 
-LONG_SUBMIT_RESP=$(curl -s -w "\nHTTP_CODE:%{http_code}" -X POST "$API/api/jobs/$LONG_JOB_ID/submit")
+LONG_SUBMIT_RESP=$(curl -s -w "\nHTTP_CODE:%{http_code}" -H "$AUTH_HEADER" -X POST "$API/api/jobs/$LONG_JOB_ID/submit")
 LONG_SUBMIT_CODE=$(echo "$LONG_SUBMIT_RESP" | grep 'HTTP_CODE:' | cut -d: -f2)
 LONG_SUBMIT_BODY=$(echo "$LONG_SUBMIT_RESP" | grep -v 'HTTP_CODE:')
 [ "$LONG_SUBMIT_CODE" -ge 200 ] && [ "$LONG_SUBMIT_CODE" -lt 300 ] || fail "long job submit HTTP $LONG_SUBMIT_CODE: $LONG_SUBMIT_BODY"
@@ -223,7 +236,7 @@ echo "  Waiting for RUNNING state (up to 2 min)..."
 WAIT_POLLS=24
 WAIT_POLL=0
 while [ $WAIT_POLL -lt $WAIT_POLLS ]; do
-  WAIT_STATUS=$(curl -sf "$API/api/runs/$LONG_RUN_ID/status" || echo '{"state":"UNKNOWN"}')
+  WAIT_STATUS=$(curl -sf -H "$AUTH_HEADER" "$API/api/runs/$LONG_RUN_ID/status" || echo '{"state":"UNKNOWN"}')
   WAIT_STATE=$(echo "$WAIT_STATUS" | grep -o '"state":"[^"]*"' | head -1 | cut -d'"' -f4)
   echo "  Wait poll $WAIT_POLL: state=$WAIT_STATE"
   if [ "$WAIT_STATE" = "RUNNING" ]; then
@@ -236,7 +249,7 @@ done
 echo "PASS: long job is RUNNING"
 
 echo "=== Kill run ==="
-KILL_RESP=$(curl -s -w "\nHTTP_CODE:%{http_code}" -X POST "$API/api/runs/$LONG_RUN_ID/kill")
+KILL_RESP=$(curl -s -w "\nHTTP_CODE:%{http_code}" -H "$AUTH_HEADER" -X POST "$API/api/runs/$LONG_RUN_ID/kill")
 KILL_CODE=$(echo "$KILL_RESP" | grep 'HTTP_CODE:' | cut -d: -f2)
 KILL_BODY=$(echo "$KILL_RESP" | grep -v 'HTTP_CODE:')
 echo "  Kill response ($KILL_CODE): $KILL_BODY"
@@ -245,7 +258,7 @@ echo "PASS: kill accepted (HTTP 200)"
 
 echo "  Verifying run state is KILLED..."
 sleep 5
-KILL_STATUS=$(curl -sf "$API/api/runs/$LONG_RUN_ID/status" || echo '{"state":"UNKNOWN"}')
+KILL_STATUS=$(curl -sf -H "$AUTH_HEADER" "$API/api/runs/$LONG_RUN_ID/status" || echo '{"state":"UNKNOWN"}')
 KILL_STATE=$(echo "$KILL_STATUS" | grep -o '"state":"[^"]*"' | head -1 | cut -d'"' -f4)
 echo "  Post-kill state: $KILL_STATE"
 [ "$KILL_STATE" = "KILLED" ] || fail "expected KILLED but got $KILL_STATE"
