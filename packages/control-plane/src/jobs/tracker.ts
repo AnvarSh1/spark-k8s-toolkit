@@ -5,12 +5,14 @@ import { podPhaseToState, type RunState } from './submit.js';
 export interface TrackerOptions {
   pollIntervalMs?: number;
   getPodPhase?: (config: Config, namespace: string, podName: string) => Promise<string | undefined>;
+  findDriverPod?: (config: Config, namespace: string, labelPrefix: string, runId: string) => Promise<{ name: string; phase: string | undefined } | undefined>;
 }
 
 export class RunTracker {
   private timer: ReturnType<typeof setInterval> | null = null;
   private readonly pollMs: number;
   private readonly getPodPhase: TrackerOptions['getPodPhase'];
+  private readonly findDriverPod: TrackerOptions['findDriverPod'];
   private listeners = new Map<string, Set<(state: RunState) => void>>();
 
   constructor(
@@ -20,6 +22,7 @@ export class RunTracker {
   ) {
     this.pollMs = options.pollIntervalMs ?? 5000;
     this.getPodPhase = options.getPodPhase;
+    this.findDriverPod = options.findDriverPod;
   }
 
   start(): void {
@@ -48,14 +51,19 @@ export class RunTracker {
     const activeRuns = this.repo.getActiveRuns();
 
     for (const run of activeRuns) {
-      if (!run.driver_pod) continue;
-
       const job = this.repo.getJob(run.job_id);
       if (!job) continue;
 
       try {
         let phase: string | undefined;
-        if (this.getPodPhase) {
+
+        if (!run.driver_pod) {
+          const finder = this.findDriverPod ?? (await import('../k8s/client.js')).findDriverPod;
+          const found = await finder(this.config, job.namespace, this.config.labelPrefix, run.id);
+          if (!found) continue;
+          this.repo.updateRun(run.id, { driver_pod: found.name });
+          phase = found.phase;
+        } else if (this.getPodPhase) {
           phase = await this.getPodPhase(this.config, job.namespace, run.driver_pod);
         } else {
           const { getPodPhase: realGetPodPhase } = await import('../k8s/client.js');

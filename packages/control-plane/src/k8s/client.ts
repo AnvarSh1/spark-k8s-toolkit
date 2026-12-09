@@ -105,3 +105,20 @@ export async function getPodsForRun(
     startTime: pod.status?.startTime,
   }));
 }
+
+export async function findDriverPod(
+  config: Config,
+  namespace: string,
+  labelPrefix: string,
+  runId: string,
+): Promise<{ name: string; phase: string | undefined } | undefined> {
+  const kc = getKubeConfig(config);
+  const coreApi = kc.makeApiClient(k8s.CoreV1Api);
+  const { items } = await coreApi.listNamespacedPod({
+    namespace,
+    labelSelector: `${labelPrefix}/run-id=${runId},spark-role=driver`,
+  });
+  const pod = items[0];
+  if (!pod?.metadata?.name) return undefined;
+  return { name: pod.metadata.name, phase: pod.status?.phase ?? undefined };
+}

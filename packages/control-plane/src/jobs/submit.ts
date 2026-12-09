@@ -32,8 +32,6 @@ export async function submitJob(
 
   const { args } = buildSparkSubmitArgs(input, apiServer, run.id, jobId, config);
 
-  console.log('[submit] spark-submit args:', JSON.stringify(args));
-
   return new Promise<SubmitResult>((resolve) => {
     const child = spawn(config.sparkSubmitPath, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -53,7 +51,11 @@ export async function submitJob(
 
     child.on('close', (code) => {
       if (code === 0) {
-        const driverPod = extractDriverPod(stdout + stderr);
+        const combined = stdout + stderr;
+        const driverPod = extractDriverPod(combined);
+        if (!driverPod) {
+          console.log('[submit] spark-submit succeeded but no pod name found in output. stdout tail:', stdout.slice(-500));
+        }
         repo.updateRun(run.id, {
           state: 'PENDING',
           driver_pod: driverPod ?? null,
