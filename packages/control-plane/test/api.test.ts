@@ -162,7 +162,7 @@ describe('Run Status API', () => {
 
 describe('Auth middleware (bearer)', () => {
   let authApp: FastifyInstance;
-  const TEST_TOKEN = 'test-secret-token-12345';
+  const TEST_TOKEN = 'test-secret-token-1234567';
 
   beforeEach(async () => {
     const authConfig: Config = { ...config, authToken: TEST_TOKEN };

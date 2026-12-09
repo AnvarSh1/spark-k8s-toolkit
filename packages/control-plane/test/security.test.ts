@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { registerSecurityMiddleware } from '../src/middleware/security.js';
+import { loadConfig } from '../src/config.js';
 import type { Config } from '../src/config.js';
 import { validateProxyPath } from '../src/routes/spark-ui-proxy.js';
 
-const TEST_TOKEN = 'test-secret-token-12345';
+const TEST_TOKEN = 'test-secret-token-1234567';
 const baseConfig: Config = {
   port: 0,
   host: '127.0.0.1',
@@ -169,5 +170,99 @@ describe('cookie auth', () => {
       headers: { cookie: 'tuyere_session=wrong-token' },
     });
     expect(res.statusCode).toBe(401);
+  });
+});
+
+describe('auth token minimum length', () => {
+  it('rejects token shorter than 24 characters', () => {
+    expect(() => loadConfig({ TUYERE_AUTH_TOKEN: 'short' })).toThrow('24 characters');
+  });
+
+  it('accepts token of exactly 24 characters', () => {
+    const config = loadConfig({ TUYERE_AUTH_TOKEN: 'a'.repeat(24) });
+    expect(config.authToken).toBe('a'.repeat(24));
+  });
+
+  it('accepts no token (auth disabled)', () => {
+    const config = loadConfig({});
+    expect(config.authToken).toBeUndefined();
+  });
+});
+
+describe('login rate limiting', () => {
+  let app: FastifyInstance;
+
+  beforeEach(async () => {
+    app = Fastify();
+    registerSecurityMiddleware(app, baseConfig);
+    await app.ready();
+  });
+
+  afterEach(async () => {
+    await app.close();
+  });
+
+  it('allows up to 10 failed login attempts', async () => {
+    for (let i = 0; i < 10; i++) {
+      const res = await app.inject({
+        method: 'POST', url: '/api/login',
+        payload: { token: 'wrong-token-xxxxxxxxxxxxxxxxx' },
+      });
+      expect(res.statusCode).toBe(401);
+    }
+  });
+
+  it('returns 429 after 10 failed attempts', async () => {
+    for (let i = 0; i < 10; i++) {
+      await app.inject({
+        method: 'POST', url: '/api/login',
+        payload: { token: 'wrong-token-xxxxxxxxxxxxxxxxx' },
+      });
+    }
+    const res = await app.inject({
+      method: 'POST', url: '/api/login',
+      payload: { token: 'wrong-token-xxxxxxxxxxxxxxxxx' },
+    });
+    expect(res.statusCode).toBe(429);
+    expect(res.json().error).toContain('Too many');
+    expect(res.headers['retry-after']).toBeDefined();
+  });
+
+  it('successful login resets rate limit', async () => {
+    for (let i = 0; i < 9; i++) {
+      await app.inject({
+        method: 'POST', url: '/api/login',
+        payload: { token: 'wrong-token-xxxxxxxxxxxxxxxxx' },
+      });
+    }
+    const ok = await app.inject({
+      method: 'POST', url: '/api/login',
+      payload: { token: TEST_TOKEN },
+    });
+    expect(ok.statusCode).toBe(200);
+
+    // After success, counter reset — 10 more failures allowed
+    for (let i = 0; i < 10; i++) {
+      const res = await app.inject({
+        method: 'POST', url: '/api/login',
+        payload: { token: 'wrong-token-xxxxxxxxxxxxxxxxx' },
+      });
+      expect(res.statusCode).toBe(401);
+    }
+  });
+
+  it('rate limit still allows correct token to be rejected with 429', async () => {
+    for (let i = 0; i < 10; i++) {
+      await app.inject({
+        method: 'POST', url: '/api/login',
+        payload: { token: 'wrong-token-xxxxxxxxxxxxxxxxx' },
+      });
+    }
+    // Even correct token gets 429 — rate limit checked before token validation
+    const res = await app.inject({
+      method: 'POST', url: '/api/login',
+      payload: { token: TEST_TOKEN },
+    });
+    expect(res.statusCode).toBe(429);
   });
 });

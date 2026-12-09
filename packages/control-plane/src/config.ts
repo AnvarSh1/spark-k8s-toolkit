@@ -19,7 +19,7 @@ const configSchema = z.object({
   sparkSubmitPath: z.string().default('spark-submit'),
   logRetainLines: z.coerce.number().int().min(100).default(10000),
   labelPrefix: z.string().default('tuyerelab.dev'),
-  authToken: z.string().optional(),
+  authToken: z.string().min(24, 'TUYERE_AUTH_TOKEN must be at least 24 characters').optional(),
   allowedHosts: z.string().optional(),
 });
 

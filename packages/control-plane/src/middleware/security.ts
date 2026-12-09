@@ -1,4 +1,4 @@
-import { timingSafeEqual, randomBytes } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { Config } from '../config.js';
 
@@ -6,8 +6,17 @@ const COOKIE_NAME = 'tuyere_session';
 const CSRF_HEADER = 'x-tuyere';
 const COOKIE_MAX_AGE_S = 86400; // 24 hours
 
+const LOGIN_RATE_WINDOW_MS = 60_000;
+const LOGIN_RATE_MAX_FAILURES = 10;
+
+interface RateBucket {
+  failures: number;
+  resetAt: number;
+}
+
 export function registerSecurityMiddleware(app: FastifyInstance, config: Config): void {
   const allowedHostSet = buildAllowedHosts(config);
+  const loginRateMap = new Map<string, RateBucket>();
 
   app.addHook('onRequest', async (request, reply) => {
     // Host header validation (DNS rebinding protection)
@@ -39,7 +48,7 @@ export function registerSecurityMiddleware(app: FastifyInstance, config: Config)
     if (sessionToken && constantTimeEqual(sessionToken, config.authToken)) {
       // CSRF check: non-GET requests authenticated by cookie must include custom header
       if (request.method !== 'GET' && request.method !== 'HEAD') {
-        if (!request.headers[CSRF_HEADER] && !request.headers['x-tuyere']) {
+        if (!request.headers[CSRF_HEADER]) {
           return reply.status(403).send({ error: 'Missing CSRF header (X-Tuyere)' });
         }
       }
@@ -55,11 +64,35 @@ export function registerSecurityMiddleware(app: FastifyInstance, config: Config)
       return reply.status(200).send({ ok: true });
     }
 
+    const ip = request.ip;
+    const now = Date.now();
+
+    // Rate limit check
+    let bucket = loginRateMap.get(ip);
+    if (bucket && now >= bucket.resetAt) {
+      loginRateMap.delete(ip);
+      bucket = undefined;
+    }
+    if (bucket && bucket.failures >= LOGIN_RATE_MAX_FAILURES) {
+      const retryAfter = Math.ceil((bucket.resetAt - now) / 1000);
+      reply.header('Retry-After', String(retryAfter));
+      return reply.status(429).send({ error: 'Too many login attempts' });
+    }
+
     const body = request.body as { token?: string } | null;
     const token = body?.token;
     if (!token || !constantTimeEqual(token, config.authToken)) {
+      // Record failure
+      if (!bucket) {
+        bucket = { failures: 0, resetAt: now + LOGIN_RATE_WINDOW_MS };
+        loginRateMap.set(ip, bucket);
+      }
+      bucket.failures++;
       return reply.status(401).send({ error: 'Invalid token' });
     }
+
+    // Success — clear failures for this IP
+    loginRateMap.delete(ip);
 
     const secure = request.headers['x-forwarded-proto'] === 'https' || request.protocol === 'https';
     const cookieValue = `${COOKIE_NAME}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${COOKIE_MAX_AGE_S}${secure ? '; Secure' : ''}`;
