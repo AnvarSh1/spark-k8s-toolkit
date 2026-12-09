@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
+### Changed
+
+- Merged `tuyere-cli` into the `tuyere` core distribution — single `pip install tuyere` now provides both the library and the `tuyere` console script
+- Install commands in docs, landing page, and README now use `pip install tuyere`
+
+### Added
+
+- Complete PyPI package metadata: readme, license, urls, classifiers, keywords
+- `python -m tuyere` support via `__main__.py`
+- `__version__` attribute on the `tuyere` package
+- CI job: build wheel and test in isolated venv across Python 3.10/3.12/3.13
+- PyPI publish workflow with OIDC Trusted Publishing (no secrets)
+- WCAG AA contrast checker script (`scripts/check-contrast.mjs`)
+- Nav order/label consistency checker (`scripts/check-nav-order.mjs`)
+- Canonical nav order and unified footer across all five sites
+- Brand color tokens with dark-mode contrast fix (`accent-text` for buttons)
+
+### Fixed
+
+- Dark-mode button text contrast: `accent-text` changed from `#ffffff` to `#1b1b1f` for 6.03:1 ratio on orange accent
+
+### Removed
+
+- Separate `tuyere-cli` distribution (`cli/` directory)
+
 ## [0.1.0] - 2026-12-09
 
 Initial release of Tuyere — sizing, tuning, and job management for Apache Spark on Kubernetes.
