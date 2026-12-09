@@ -194,6 +194,7 @@ Found a wrong or missing linter rule? [Open an issue](https://github.com/AnvarSh
 A Fastify + SQLite server for managing Spark jobs on Kubernetes:
 
 - **Job management** — create, list, submit, and kill Spark jobs via REST API
+- **Application arguments** — pass args to Spark applications as safe argv entries (no shell expansion)
 - **Run tracking** — track job state (SUBMITTING → PENDING → RUNNING → SUCCEEDED/FAILED)
 - **Config validation** — lint Spark config before submission with version-aware rules
 - **Log streaming** — stream driver pod logs via Server-Sent Events
@@ -225,7 +226,7 @@ The control plane is designed for **single-user or small-team use** behind a fir
 
 - **Same-origin only** — the console is served by the control plane server. No CORS in production. Dev mode allows only localhost origins.
 - **Host validation** — rejects requests with unexpected Host headers (DNS rebinding protection). Configure `TUYERE_ALLOWED_HOSTS` for ingress hostnames.
-- **Optional bearer token** — set `TUYERE_AUTH_TOKEN` to require authentication on all API routes except `/api/health`. The console prompts for the token and stores it in `sessionStorage`. This is a **shared secret**, not multi-user auth.
+- **Optional bearer token** — set `TUYERE_AUTH_TOKEN` (minimum 24 characters) to require authentication on all API routes except `/api/health`. The console prompts for the token and authenticates via a HttpOnly session cookie. Bearer token auth is also supported for API clients. This is a **shared secret**, not multi-user auth. Failed login attempts are rate-limited (10 per minute per IP).
 - **Recommended access** — use `kubectl port-forward` for local access, or an authenticated ingress (e.g., OAuth2 proxy) for remote access. Do not expose the control plane directly to the internet.
 
 ### Try It Locally
@@ -285,8 +286,10 @@ Hit Submit and watch the run state transition through the UI. Logs stream live f
 ### Deployment
 
 ```bash
-# Option 1: Use the published image
+# Option 1: Use the published image (ghcr.io/anvarsh1/tuyere)
 helm install tuyere helm/tuyere \
+  --set image.repository=ghcr.io/anvarsh1/tuyere \
+  --set image.tag=0.1.0 \
   --set config.namespace=spark-jobs \
   --set sparkDriver.serviceAccount.create=true
 
@@ -313,8 +316,8 @@ Key Helm values:
 ## Roadmap
 
 Planned but not yet built:
-2. **Spot-Readiness Checklist** — generate decommissioning and shuffle handling config
-3. **Event-Log Analyzer** — parse Spark event logs offline and feed into the calculator
+1. **Spot-Readiness Checklist** — generate decommissioning and shuffle handling config
+2. **Event-Log Analyzer** — parse Spark event logs offline and feed into the calculator
 
 Out of scope for now: multi-user auth, file upload, multi-cluster, notebooks, Spark Connect, cost tracking beyond the existing estimator, autoscaling advice beyond the existing tools.
 
