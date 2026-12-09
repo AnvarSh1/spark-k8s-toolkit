@@ -8,9 +8,8 @@ LANDING="landing/index.html"
 fail=0
 
 # CLI snippet: check the documented install + usage command
-cli_doc=$(sed -n '/^cd core && pip install -e/,/^$/p' "$DOCS" | head -2)
-if ! grep -q 'cd core.*pip install -e' "$LANDING"; then
-  echo "FAIL: Landing CLI snippet missing 'cd core && pip install -e .'"
+if ! grep -q 'pip install tuyere' "$LANDING"; then
+  echo "FAIL: Landing CLI snippet missing 'pip install tuyere'"
   fail=1
 fi
 

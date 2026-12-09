@@ -108,7 +108,7 @@ nodes = ceil(executor_count / executors_per_node)
 
 ```bash
 # Install
-cd core && pip install -e .
+pip install tuyere
 
 # Basic usage with an EC2 preset
 tuyere --preset m5.2xlarge --cores 4 --executor-memory 8192 --executors 20
