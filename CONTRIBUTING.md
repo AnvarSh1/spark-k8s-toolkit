@@ -15,9 +15,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest -v
 
-# CLI (from repo root, with the core venv active)
-cd ../cli
-pip install -e .
+# CLI is included in core
 tuyere --list-presets
 
 # Web

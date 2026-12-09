@@ -53,7 +53,7 @@ A tuyere is the nozzle that feeds air to a blast furnace — the small piece tha
 
 ```
 core/                     Python library — pure calculation functions, no I/O
-cli/                      Python CLI — same calculations as flags + table/JSON output
+core/tuyere/cli.py        CLI entry point — same calculations as flags + table/JSON output
 web/                      TypeScript/Vite static site — same formulas running client-side
 packages/control-plane/   Node/Fastify server — submit, track, and schedule Spark jobs
 packages/console/         TypeScript/Vite console UI for the control plane
@@ -109,7 +109,6 @@ nodes = ceil(executor_count / executors_per_node)
 ```bash
 # Install
 cd core && pip install -e .
-cd ../cli && pip install -e .
 
 # Basic usage with an EC2 preset
 tuyere --preset m5.2xlarge --cores 4 --executor-memory 8192 --executors 20
@@ -180,10 +179,6 @@ cd core
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 pytest -v
-
-# CLI (with the core venv active)
-cd ../cli
-pip install -e .
 tuyere --list-presets
 
 # Web

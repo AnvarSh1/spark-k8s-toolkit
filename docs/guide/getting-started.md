@@ -8,7 +8,6 @@ Open [toolkit.tuyerelab.dev](https://toolkit.tuyerelab.dev), pick a cloud preset
 
 ```bash
 cd core && pip install -e .
-cd ../cli && pip install -e .
 
 # Basic usage with an EC2 preset
 tuyere --preset m5.2xlarge --cores 4 --executor-memory 8192 --executors 20

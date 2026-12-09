@@ -25,10 +25,8 @@
 - Grep and replace all remaining `spark-k8s-toolkit` references in files
 
 ### 0.4 Package and CLI rename
-- Python core: `tuyere` (pyproject.toml name, package dir rename `spark_k8s_toolkit` → `tuyere`)
-- Python CLI: `tuyere-cli`, binary `tuyere`, deprecated alias `spark-k8s` if feasible
+- Python core + CLI: `tuyere` (single distribution, `tuyere` console script)
 - Web package.json: `@tuyere/web` (private)
-- npm names `tuyere`, `@tuyere/core`, `@tuyere/cli` all available
 
 ### 0.5 README, CONTRIBUTING, issue templates
 - Full README rewrite with Tuyere branding, logo header, "Why the name" section
