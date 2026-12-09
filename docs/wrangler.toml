@@ -1,5 +1,6 @@
 name = "tuyere-docs"
 compatibility_date = "2024-11-01"
+not_found_handling = "404-page"
 
 [assets]
 directory = ".vitepress/dist"

@@ -4,8 +4,15 @@ export default defineConfig({
   title: 'Tuyere',
   description: 'Sizing, tuning, and job management for Apache Spark on Kubernetes.',
   srcExclude: ['brand/**', 'plan.md'],
+  cleanUrls: true,
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+    ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:title', content: 'Tuyere Docs' }],
+    ['meta', { property: 'og:description', content: 'Sizing, tuning, and job management for Apache Spark on Kubernetes.' }],
+    ['meta', { property: 'og:image', content: '/tuyere-mark-512.png' }],
+    ['meta', { name: 'twitter:card', content: 'summary' }],
   ],
   themeConfig: {
     logo: '/tuyere-mark.svg',
