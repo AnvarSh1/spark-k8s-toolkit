@@ -1,5 +1,10 @@
 # Build context: repository root
 # docker build -f packages/control-plane/Dockerfile .
+
+# Spark + JRE come from the official image (cached as a layer, no 600MB download)
+ARG SPARK_IMAGE=apache/spark:4.0.0
+FROM ${SPARK_IMAGE} AS spark
+
 FROM node:22-slim AS build
 
 WORKDIR /build
@@ -27,24 +32,9 @@ COPY packages/console/tsconfig.json packages/console/vite.config.ts packages/con
 COPY packages/console/src ./packages/console/src
 RUN cd packages/console && npx vite build
 
-# Spark distribution
-# Spark 4.0 supports Java 17 and 21 (https://spark.apache.org/docs/4.0.0/#downloading).
-# Alpine uses musl libc which causes issues with Spark's JVM and native Hadoop libs,
-# so we use Debian slim as the runtime base.
-ARG SPARK_VERSION=4.0.0
-ARG SPARK_CHECKSUM=b5a9e2ea22ac971bad81ab079e510f1ab92732efaf790af4b895174b28d99a65d35543f4300caa073257b6fe42062daafe3eea106d1945806166098606f8d03c
-RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && \
-    curl -fSL "https://archive.apache.org/dist/spark/spark-${SPARK_VERSION}/spark-${SPARK_VERSION}-bin-hadoop3.tgz" \
-      -o /tmp/spark.tgz && \
-    echo "${SPARK_CHECKSUM}  /tmp/spark.tgz" | sha512sum -c - && \
-    tar xzf /tmp/spark.tgz -C /opt && \
-    mv /opt/spark-${SPARK_VERSION}-bin-hadoop3 /opt/spark && \
-    rm /tmp/spark.tgz && \
-    apt-get purge -y curl && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*
-
 FROM node:22-slim
 
-# Install JRE 17 (Spark 4.0 supports Java 17 and 21; 17 is the safer LTS choice)
+# Install JRE 17 (Spark 4.0 needs 17 or 21), procps (jps), tini (PID 1)
 RUN apt-get update && \
     apt-get install -y --no-install-recommends openjdk-17-jre-headless procps tini && \
     rm -rf /var/lib/apt/lists/*
@@ -52,11 +42,12 @@ RUN apt-get update && \
 ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 ENV PATH="${JAVA_HOME}/bin:${PATH}"
 
-# Copy Spark from build stage
-COPY --from=build /opt/spark /opt/spark
+# Copy Spark from official image — no tarball download needed
+COPY --from=spark /opt/spark /opt/spark
 ENV SPARK_HOME=/opt/spark
 ENV PATH="${SPARK_HOME}/bin:${PATH}"
 
+# Build tools for better-sqlite3 native addon
 RUN apt-get update && \
     apt-get install -y --no-install-recommends python3 make g++ && \
     rm -rf /var/lib/apt/lists/*
