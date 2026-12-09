@@ -2,7 +2,7 @@
 layout: home
 hero:
   name: Tuyere
-  text: Sizing and tuning for Spark on Kubernetes
+  text: Sizing and tuning for Apache Spark on Kubernetes
   tagline: Right-size executors, lint config, submit and manage jobs — no telemetry, no cloud accounts, no paid services.
   actions:
     - theme: brand
