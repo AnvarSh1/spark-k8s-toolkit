@@ -136,9 +136,13 @@ JOB_ID=$(echo "$JOB" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
 echo "PASS: job created ($JOB_ID)"
 
 echo "=== Submit job ==="
-SUBMIT=$(curl -sf -X POST "$API/api/jobs/$JOB_ID/submit")
-RUN_ID=$(echo "$SUBMIT" | grep -o '"runId":"[^"]*"' | head -1 | cut -d'"' -f4)
-[ -n "$RUN_ID" ] || fail "job submit: $SUBMIT"
+SUBMIT=$(curl -s -w "\nHTTP_CODE:%{http_code}" -X POST "$API/api/jobs/$JOB_ID/submit")
+SUBMIT_CODE=$(echo "$SUBMIT" | grep 'HTTP_CODE:' | cut -d: -f2)
+SUBMIT_BODY=$(echo "$SUBMIT" | grep -v 'HTTP_CODE:')
+echo "  Submit response ($SUBMIT_CODE): $SUBMIT_BODY"
+[ "$SUBMIT_CODE" -ge 200 ] && [ "$SUBMIT_CODE" -lt 300 ] || fail "job submit HTTP $SUBMIT_CODE: $SUBMIT_BODY"
+RUN_ID=$(echo "$SUBMIT_BODY" | grep -o '"runId":"[^"]*"' | head -1 | cut -d'"' -f4)
+[ -n "$RUN_ID" ] || fail "job submit: no runId in $SUBMIT_BODY"
 echo "PASS: job submitted (run $RUN_ID)"
 
 echo "=== Polling run status (up to 5 min) ==="

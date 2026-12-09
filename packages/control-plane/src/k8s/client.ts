@@ -14,7 +14,7 @@ export async function getApiServer(config: Config): Promise<string> {
   const kc = getKubeConfig(config);
   const cluster = kc.getCurrentCluster();
   if (!cluster) throw new Error('No current cluster in kubeconfig');
-  return cluster.server.replace(/^https?:\/\//, '');
+  return cluster.server;
 }
 
 export async function listNodes(config: Config) {
