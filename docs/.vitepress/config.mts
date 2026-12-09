@@ -18,9 +18,14 @@ export default defineConfig({
   themeConfig: {
     logo: '/tuyere-mark.svg',
     nav: [
-      { text: 'Guide', link: '/guide/getting-started' },
-      { text: 'API', link: '/api/' },
-      { text: 'Helm', link: '/helm/' },
+      {
+        text: 'Docs',
+        items: [
+          { text: 'Guide', link: '/guide/getting-started' },
+          { text: 'API', link: '/api/' },
+          { text: 'Helm', link: '/helm/' },
+        ],
+      },
       { text: 'Home', link: 'https://tuyerelab.dev' },
       { text: 'Calculator', link: 'https://toolkit.tuyerelab.dev' },
       { text: 'Release notes', link: 'https://changelog.tuyerelab.dev' },
@@ -85,7 +90,7 @@ export default defineConfig({
       pattern: 'https://github.com/AnvarSh1/tuyere/edit/main/docs/:path',
     },
     footer: {
-      message: 'Released under the MIT License.',
+      message: '<a href="https://tuyerelab.dev">Home</a> · <a href="https://toolkit.tuyerelab.dev">Calculator</a> · <a href="https://changelog.tuyerelab.dev">Release notes</a> · <a href="https://github.com/AnvarSh1/tuyere">GitHub</a><br>Released under the MIT License.',
       copyright: 'Apache Spark, Spark and the Spark logo are trademarks of the Apache Software Foundation. This project is not affiliated with or endorsed by the ASF.',
     },
     search: {
