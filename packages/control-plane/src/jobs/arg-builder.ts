@@ -52,6 +52,7 @@ export function buildSparkSubmitArgs(
     'spark.kubernetes.authenticate.driver.serviceAccountName': input.serviceAccount,
     'spark.kubernetes.authenticate.submission.caCertFile': '/var/run/secrets/kubernetes.io/serviceaccount/ca.crt',
     'spark.kubernetes.authenticate.submission.oauthTokenFile': '/var/run/secrets/kubernetes.io/serviceaccount/token',
+    'spark.kubernetes.trust.certificates': 'true',
     'spark.kubernetes.submission.waitAppCompletion': 'false',
     [`spark.kubernetes.driver.label.${appConfig.labelPrefix}/job-id`]: jobId,
     [`spark.kubernetes.driver.label.${appConfig.labelPrefix}/run-id`]: runId,

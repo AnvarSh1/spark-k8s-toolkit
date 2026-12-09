@@ -32,6 +32,8 @@ export async function submitJob(
 
   const { args } = buildSparkSubmitArgs(input, apiServer, run.id, jobId, config);
 
+  console.log('[submit] spark-submit args:', JSON.stringify(args));
+
   return new Promise<SubmitResult>((resolve) => {
     const child = spawn(config.sparkSubmitPath, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -58,7 +60,9 @@ export async function submitJob(
         });
         resolve({ runId: run.id, driverPod: driverPod ?? undefined });
       } else {
-        const errorMsg = stderr.slice(-2000) || `spark-submit exited with code ${code}`;
+        const errorMsg = (stderr.length > 4000
+          ? stderr.slice(0, 2000) + '\n…truncated…\n' + stderr.slice(-2000)
+          : stderr) || `spark-submit exited with code ${code}`;
         repo.updateRun(run.id, {
           state: 'FAILED',
           error: errorMsg,

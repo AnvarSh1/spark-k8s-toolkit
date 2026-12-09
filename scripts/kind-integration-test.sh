@@ -113,6 +113,16 @@ echo "PASS: template CRUD"
 
 # --- Real Spark job submission ---
 
+echo "=== Debug: pod environment ==="
+POD_NAME=$(kubectl get pods -l app.kubernetes.io/name=tuyere --namespace "$NAMESPACE" -o jsonpath='{.items[0].metadata.name}')
+echo "  Pod: $POD_NAME"
+echo "  SA token exists:"
+kubectl exec "$POD_NAME" --namespace "$NAMESPACE" -- ls -la /var/run/secrets/kubernetes.io/serviceaccount/ 2>&1 || echo "  (no SA mount)"
+echo "  K8s env vars:"
+kubectl exec "$POD_NAME" --namespace "$NAMESPACE" -- env 2>&1 | grep KUBERNETES || echo "  (no K8s env vars)"
+echo "  Spark submit path:"
+kubectl exec "$POD_NAME" --namespace "$NAMESPACE" -- ls -la /opt/spark/bin/spark-submit 2>&1 || echo "  (no spark-submit)"
+
 echo "=== Create SparkPi job ==="
 JOB=$(curl -sf -X POST "$API/api/jobs" \
   -H 'Content-Type: application/json' \
