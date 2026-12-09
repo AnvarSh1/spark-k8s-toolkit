@@ -74,6 +74,7 @@ export default defineConfig({
     },
     footer: {
       message: 'Released under the MIT License.',
+      copyright: 'Apache Spark, Spark and the Spark logo are trademarks of the Apache Software Foundation. This project is not affiliated with or endorsed by the ASF.',
     },
     search: {
       provider: 'local',
