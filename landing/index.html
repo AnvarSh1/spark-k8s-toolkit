@@ -3,78 +3,110 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tuyere — Sizing and tuning for Apache Spark on Kubernetes</title>
-<meta name="description" content="Open-source sizing calculator, config linter, and job management for Apache Spark on Kubernetes.">
+<title>Tuyere</title>
+<meta name="description" content="Sizing and tuning for Apache Spark on Kubernetes. The calculator runs in your browser with no backend, no telemetry, no ads, no paid services.">
+<meta name="theme-color" content="#d4380d" id="meta-theme-color">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Tuyere">
-<meta property="og:description" content="Open-source sizing calculator, config linter, and job management for Apache Spark on Kubernetes.">
+<meta property="og:description" content="Sizing and tuning for Apache Spark on Kubernetes. The calculator runs in your browser with no backend, no telemetry, no ads, no paid services.">
 <meta property="og:image" content="/tuyere-mark-512.png">
 <meta property="og:url" content="https://tuyerelab.dev">
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="canonical" href="https://tuyerelab.dev">
+<script>
+(function(){
+  var d=document.documentElement,s;
+  try{s=localStorage.getItem('tuyere-theme')}catch(e){}
+  if(s==='dark'||s==='light'){d.setAttribute('data-theme',s)}
+  var m=document.getElementById('meta-theme-color');
+  function u(){
+    var t=d.getAttribute('data-theme');
+    var dk=t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme:dark)').matches);
+    if(m)m.setAttribute('content',dk?'#1b1b1f':'#ffffff');
+  }
+  u();
+  window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',u);
+  window.__updateThemeMeta=u;
+})();
+</script>
 <style>
 :root {
-  --bg: #fafbfc;
-  --bg-alt: #f0f2f5;
-  --fg: #1a1e2a;
-  --fg-secondary: #555d6e;
-  --accent: #e44a1b;
-  --accent-hover: #c93e15;
-  --surface: #fff;
-  --border: #dde0e6;
-  --code-bg: #1e2538;
+  --accent: #d4380d;
+  --accent-hover: #b8321a;
+  --accent-soft: #fff1e6;
+  --accent-text: #ffffff;
+  --bg: #ffffff;
+  --bg-alt: #f6f6f7;
+  --surface: #ffffff;
+  --text: #1a1a2e;
+  --text-secondary: #60646c;
+  --border: #e2e2e3;
+  --code-bg: #292d3e;
   --code-fg: #e8ecf3;
   --code-comment: #7c8aa3;
   --code-keyword: #ffad20;
   --code-string: #6ec87a;
+  --link: #d4380d;
   --radius: 10px;
   --max-w: 960px;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e1117;
-    --bg-alt: #161b26;
-    --fg: #e8ecf3;
-    --fg-secondary: #9aa2b4;
-    --accent: #ff6a1a;
-    --accent-hover: #ff8540;
-    --surface: #1a2030;
-    --border: #2a3040;
-    --code-bg: #131720;
-    --code-fg: #e8ecf3;
+  :root:not([data-theme="light"]) {
+    --accent: #f47340; --accent-hover: #ff8f66; --accent-soft: #3d2317;
+    --bg: #1b1b1f; --bg-alt: #161618; --surface: #252529;
+    --text: #e8e8ec; --text-secondary: #a3a5ae;
+    --border: #2e2e32; --code-bg: #161618; --code-fg: #e8ecf3;
+    --link: #f47340;
+    color-scheme: dark;
   }
 }
+:root[data-theme="dark"] {
+  --accent: #f47340; --accent-hover: #ff8f66; --accent-soft: #3d2317;
+  --bg: #1b1b1f; --bg-alt: #161618; --surface: #252529;
+  --text: #e8e8ec; --text-secondary: #a3a5ae;
+  --border: #2e2e32; --code-bg: #161618; --code-fg: #e8ecf3;
+  --link: #f47340;
+  color-scheme: dark;
+}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--fg);line-height:1.6;-webkit-font-smoothing:antialiased}
-a{color:var(--accent);text-decoration:none}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
 a:hover{text-decoration:underline}
 
 .container{max-width:var(--max-w);margin:0 auto;padding:0 16px}
 
+/* Site header */
+.site-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;max-width:var(--max-w);margin:0 auto}
+.site-header nav{display:flex;align-items:center;gap:16px;font-size:0.85rem;flex-wrap:wrap}
+.site-header nav a{color:var(--text-secondary)}
+.site-header nav a:hover{color:var(--accent)}
+.theme-btn{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 8px;cursor:pointer;font-size:1rem;line-height:1;color:var(--text)}
+.theme-btn:hover{border-color:var(--accent)}
+
 /* Hero */
-.hero{text-align:center;padding:72px 16px 56px}
+.hero{text-align:center;padding:48px 16px 48px}
 .hero-logo{height:48px;margin-bottom:16px}
 .hero h1{font-size:clamp(1.5rem,4vw,2.25rem);font-weight:700;margin:0 0 8px}
-.hero p{color:var(--fg-secondary);font-size:1.05rem;margin:0 0 32px;max-width:540px;margin-left:auto;margin-right:auto}
+.hero p{color:var(--text-secondary);font-size:1rem;margin:0 0 32px;max-width:580px;margin-left:auto;margin-right:auto}
 .hero-links{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 .hero-links a{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:var(--radius);font-weight:600;font-size:0.95rem;transition:background 0.15s,color 0.15s}
-.btn-primary{background:var(--accent);color:#fff}
+.btn-primary{background:var(--accent);color:var(--accent-text)}
 .btn-primary:hover{background:var(--accent-hover);text-decoration:none}
-.btn-secondary{background:var(--surface);color:var(--fg);border:1px solid var(--border)}
+.btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}
 .btn-secondary:hover{border-color:var(--accent);text-decoration:none}
 
 /* Quick start */
 .quickstart{padding:48px 0}
 .quickstart h2{text-align:center;font-size:1.5rem;margin:0 0 24px}
 .tabs{display:flex;justify-content:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
-.tab{padding:6px 16px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--fg-secondary);cursor:pointer;font-size:0.85rem;font-weight:500;transition:border-color 0.15s,color 0.15s}
+.tab{padding:6px 16px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text-secondary);cursor:pointer;font-size:0.85rem;font-weight:500;transition:border-color 0.15s,color 0.15s}
 .tab.active{border-color:var(--accent);color:var(--accent)}
 .code-block{position:relative;background:var(--code-bg);color:var(--code-fg);padding:20px 24px;border-radius:var(--radius);font-family:'SF Mono',Consolas,'Liberation Mono',Menlo,monospace;font-size:0.875rem;line-height:1.7;overflow-x:auto;max-width:640px;margin:0 auto}
-.code-block .comment{color:var(--code-comment)}
-.code-block .keyword{color:var(--code-keyword)}
-.code-block .string{color:var(--code-string)}
+.code-block .c{color:var(--code-comment)}
+.code-block .k{color:var(--code-keyword)}
+.code-block .s{color:var(--code-string)}
 .copy-btn{position:absolute;top:10px;right:10px;background:rgba(255,255,255,0.1);border:none;color:var(--code-fg);padding:4px 10px;border-radius:6px;cursor:pointer;font-size:0.75rem;font-family:inherit;transition:background 0.15s}
 .copy-btn:hover{background:rgba(255,255,255,0.2)}
 .copy-btn.copied{background:rgba(110,200,122,0.3)}
@@ -87,28 +119,45 @@ a:hover{text-decoration:underline}
 .feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
 .feature-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px}
 .feature-card h3{font-size:1rem;margin:0 0 8px}
-.feature-card p{color:var(--fg-secondary);font-size:0.9rem;margin:0;line-height:1.5}
+.feature-card p{color:var(--text-secondary);font-size:0.9rem;margin:0;line-height:1.5}
 
 /* Footer */
-footer{border-top:1px solid var(--border);padding:32px 16px;text-align:center;font-size:0.8rem;color:var(--fg-secondary)}
+footer{border-top:1px solid var(--border);padding:32px 16px;text-align:center;font-size:0.8rem;color:var(--text-secondary)}
 footer p{margin:0 0 4px}
+footer nav{margin-bottom:8px}
+footer nav a{color:var(--text-secondary);margin:0 6px}
+footer nav a:hover{color:var(--accent)}
 footer .asf{font-size:0.7rem;opacity:0.7;margin-top:8px;max-width:600px;margin-left:auto;margin-right:auto}
-footer a{color:var(--fg-secondary)}
-footer a:hover{color:var(--accent)}
+
+@media (prefers-reduced-motion: reduce) {
+  *{transition:none!important}
+}
 </style>
 </head>
 <body>
 
+<header class="site-header">
+  <div></div>
+  <nav>
+    <a href="https://docs.tuyerelab.dev">Docs</a>
+    <a href="https://toolkit.tuyerelab.dev">Calculator</a>
+    <a href="https://changelog.tuyerelab.dev">Release notes</a>
+    <a href="https://github.com/AnvarSh1/tuyere">GitHub</a>
+  </nav>
+  <button class="theme-btn" id="theme-toggle" aria-label="Toggle theme" title="Toggle theme">☀️</button>
+</header>
+
 <section class="hero">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="/tuyere-logo-dark.svg">
-    <img class="hero-logo" alt="Tuyere" src="/tuyere-logo-light.svg" height="48">
+    <source srcset="/tuyere-logo-dark.svg" media="(prefers-color-scheme: dark)">
+    <img class="hero-logo" id="hero-logo" alt="Tuyere" src="/tuyere-logo-light.svg" height="48">
   </picture>
   <h1>Sizing and tuning for Apache Spark on Kubernetes</h1>
-  <p>Open-source calculator, config linter, and job management. No tracking, no ads, no backend for the calculator — runs entirely in your browser.</p>
+  <p>The calculator runs in your browser with no backend, no telemetry, no ads, no paid services.</p>
   <div class="hero-links">
     <a href="https://toolkit.tuyerelab.dev" class="btn-primary">Open Calculator</a>
-    <a href="https://docs.tuyerelab.dev/guide/getting-started" class="btn-secondary">Get Started</a>
+    <a href="https://docs.tuyerelab.dev/guide/getting-started" class="btn-secondary">Get started</a>
+    <a href="https://changelog.tuyerelab.dev" class="btn-secondary">Release notes</a>
     <a href="https://github.com/AnvarSh1/tuyere" class="btn-secondary">GitHub</a>
   </div>
 </section>
@@ -117,33 +166,32 @@ footer a:hover{color:var(--accent)}
   <div class="container">
     <h2>Quick Start</h2>
     <div class="tabs">
-      <button class="tab active" data-tab="npm">npm</button>
-      <button class="tab" data-tab="docker">Docker</button>
-      <button class="tab" data-tab="helm">Helm</button>
+      <button class="tab active" data-tab="cli">CLI</button>
+      <button class="tab" data-tab="helm">Helm (local cluster)</button>
     </div>
-    <div class="snippet active" id="snippet-npm">
+    <!-- CLI: matches docs/guide/getting-started.md -->
+    <div class="snippet active" id="snippet-cli">
       <div class="code-block">
-        <button class="copy-btn" data-copy="npm install -g @tuyere/cli&#10;tuyere --preset m5.2xlarge --cores 4 --executor-memory 8192 --executors 10">Copy</button>
-        <span class="comment"># Install CLI</span><br>
-        <span class="keyword">npm</span> install -g @tuyere/cli<br><br>
-        <span class="comment"># Calculate sizing</span><br>
-        <span class="keyword">tuyere</span> --preset m5.2xlarge --cores 4 --executor-memory 8192 --executors 10
+        <button class="copy-btn" data-copy="cd core && pip install -e .&#10;cd ../cli && pip install -e .&#10;&#10;tuyere --preset m5.2xlarge --cores 4 --executor-memory 8192 --executors 20">Copy</button>
+        <span class="c"># Install from repo</span><br>
+        <span class="k">cd</span> core && <span class="k">pip</span> install -e .<br>
+        <span class="k">cd</span> ../cli && <span class="k">pip</span> install -e .<br><br>
+        <span class="c"># Calculate sizing</span><br>
+        <span class="k">tuyere</span> --preset m5.2xlarge --cores 4 --executor-memory 8192 --executors 20
       </div>
     </div>
-    <div class="snippet" id="snippet-docker">
-      <div class="code-block">
-        <button class="copy-btn" data-copy="docker run -d -p 3000:3000 \&#10;  -e TUYERE_AUTH_TOKEN=your-secret-token-here \&#10;  ghcr.io/anvarsh1/tuyere:0.1.0">Copy</button>
-        <span class="keyword">docker</span> run -d -p 3000:3000 \<br>
-        &nbsp; -e TUYERE_AUTH_TOKEN=<span class="string">your-secret-token-here</span> \<br>
-        &nbsp; ghcr.io/anvarsh1/tuyere:<span class="string">0.1.0</span>
-      </div>
-    </div>
+    <!-- Helm: matches docs/guide/getting-started.md "With the published image" -->
     <div class="snippet" id="snippet-helm">
       <div class="code-block">
-        <button class="copy-btn" data-copy="helm install tuyere oci://ghcr.io/anvarsh1/tuyere-chart \&#10;  --set auth.existingSecret=tuyere-auth \&#10;  --set auth.secretKey=token">Copy</button>
-        <span class="keyword">helm</span> install tuyere oci://ghcr.io/anvarsh1/tuyere-chart \<br>
-        &nbsp; --set auth.existingSecret=<span class="string">tuyere-auth</span> \<br>
-        &nbsp; --set auth.secretKey=<span class="string">token</span>
+        <button class="copy-btn" data-copy="helm install tuyere helm/tuyere \&#10;  --set image.repository=ghcr.io/anvarsh1/tuyere \&#10;  --set image.tag=0.1.0 \&#10;  --set config.namespace=spark-jobs \&#10;  --set sparkDriver.serviceAccount.create=true&#10;&#10;kubectl port-forward svc/tuyere 8420:8420">Copy</button>
+        <span class="c"># Deploy with the published image</span><br>
+        <span class="k">helm</span> install tuyere helm/tuyere \<br>
+        &nbsp; --set image.repository=<span class="s">ghcr.io/anvarsh1/tuyere</span> \<br>
+        &nbsp; --set image.tag=<span class="s">0.1.0</span> \<br>
+        &nbsp; --set config.namespace=<span class="s">spark-jobs</span> \<br>
+        &nbsp; --set sparkDriver.serviceAccount.create=<span class="s">true</span><br><br>
+        <span class="c"># Access console on port 8420</span><br>
+        <span class="k">kubectl</span> port-forward svc/tuyere <span class="s">8420:8420</span>
       </div>
     </div>
   </div>
@@ -183,50 +231,74 @@ footer a:hover{color:var(--accent)}
 
 <footer>
   <div class="container">
-    <p>
-      <a href="https://docs.tuyerelab.dev">Docs</a> &middot;
-      <a href="https://toolkit.tuyerelab.dev">Calculator</a> &middot;
-      <a href="https://changelog.tuyerelab.dev">Release Notes</a> &middot;
+    <nav>
+      <a href="https://tuyerelab.dev">Home</a>
+      <a href="https://docs.tuyerelab.dev">Docs</a>
+      <a href="https://toolkit.tuyerelab.dev">Calculator</a>
+      <a href="https://changelog.tuyerelab.dev">Release notes</a>
       <a href="https://github.com/AnvarSh1/tuyere">GitHub</a>
-    </p>
+    </nav>
     <p>Released under the MIT License.</p>
     <p class="asf">Apache Spark, Spark and the Spark logo are trademarks of the Apache Software Foundation. This project is not affiliated with or endorsed by the ASF.</p>
   </div>
 </footer>
 
 <script>
+(function(){
+  var btn=document.getElementById('theme-toggle');
+  var root=document.documentElement;
+  var logo=document.getElementById('hero-logo');
+  function isDark(){
+    var t=root.getAttribute('data-theme');
+    return t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme:dark)').matches);
+  }
+  function update(){
+    var dk=isDark();
+    btn.textContent=dk?'☀️':'🌙';
+    btn.setAttribute('aria-label',dk?'Switch to light mode':'Switch to dark mode');
+    if(logo)logo.src=dk?'/tuyere-logo-dark.svg':'/tuyere-logo-light.svg';
+    if(window.__updateThemeMeta)window.__updateThemeMeta();
+  }
+  update();
+  btn.addEventListener('click',function(){
+    var states=['light','dark','system'];
+    var cur=root.getAttribute('data-theme')||'system';
+    var idx=(states.indexOf(cur)+1)%3;
+    var next=states[idx];
+    if(next==='system'){root.removeAttribute('data-theme');try{localStorage.removeItem('tuyere-theme')}catch(e){}}
+    else{root.setAttribute('data-theme',next);try{localStorage.setItem('tuyere-theme',next)}catch(e){}}
+    update();
+  });
+  window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',update);
+})();
+
 // Tab switching
-document.querySelectorAll('.tab').forEach(function(tab) {
-  tab.addEventListener('click', function() {
-    document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
-    document.querySelectorAll('.snippet').forEach(function(s) { s.classList.remove('active'); });
+document.querySelectorAll('.tab').forEach(function(tab){
+  tab.addEventListener('click',function(){
+    document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active')});
+    document.querySelectorAll('.snippet').forEach(function(s){s.classList.remove('active')});
     tab.classList.add('active');
-    document.getElementById('snippet-' + tab.dataset.tab).classList.add('active');
+    document.getElementById('snippet-'+tab.dataset.tab).classList.add('active');
   });
 });
 
 // Copy to clipboard
-document.querySelectorAll('.copy-btn').forEach(function(btn) {
-  btn.addEventListener('click', function() {
-    var text = btn.dataset.copy.replace(/&#10;/g, '\n');
-    try {
-      navigator.clipboard.writeText(text).then(function() {
-        btn.textContent = 'Copied!';
-        btn.classList.add('copied');
-        setTimeout(function() { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
-      });
-    } catch (e) {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
+document.querySelectorAll('.copy-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var text=btn.dataset.copy.replace(/&#10;/g,'\n');
+    try{
+      navigator.clipboard.writeText(text).then(function(){
+        btn.textContent='Copied!';btn.classList.add('copied');
+        setTimeout(function(){btn.textContent='Copy';btn.classList.remove('copied')},2000);
+      },function(){fallback()});
+    }catch(e){fallback()}
+    function fallback(){
+      var ta=document.createElement('textarea');ta.value=text;
+      ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.select();document.execCommand('copy');
       document.body.removeChild(ta);
-      btn.textContent = 'Copied!';
-      btn.classList.add('copied');
-      setTimeout(function() { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+      btn.textContent='Copied!';btn.classList.add('copied');
+      setTimeout(function(){btn.textContent='Copy';btn.classList.remove('copied')},2000);
     }
   });
 });
