@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Tuyere Release Notes</title>
+  <link href="https://changelog.tuyerelab.dev/"/>
+  <link rel="self" href="https://changelog.tuyerelab.dev/feed.xml"/>
+  <id>https://changelog.tuyerelab.dev/</id>
+  <updated>2026-12-09T00:00:00Z</updated>
+  <entry>
+    <title>Tuyere 0.1.0</title>
+    <link href="https://changelog.tuyerelab.dev/#v0-1-0"/>
+    <id>https://changelog.tuyerelab.dev/#v0-1-0</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary>Tuyere 0.1.0 released.</summary>
+  </entry>
+</feed>
