@@ -143,7 +143,7 @@ describe('Run Status API', () => {
       name: 'test', namespace: 'default', image: 'spark:3.5.0',
       main_class: null, main_application_file: 'local:///opt/app.jar',
       service_account: 'spark', spark_version: '3.x', job_type: 'jvm',
-      config: '{}', template_id: null,
+      config: '{}', args: '[]', template_id: null,
     });
     const run = repo.createRun(job.id, '{}', false);
     repo.updateRun(run.id, { state: 'RUNNING', driver_pod: 'driver-x' });

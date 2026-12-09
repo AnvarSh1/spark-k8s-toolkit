@@ -21,6 +21,7 @@ export function registerJobRoutes(app: FastifyInstance, repo: Repo, config: Conf
       spark_version: '3.x',
       job_type: 'jvm',
       config: JSON.stringify(parsed.data.config),
+      args: JSON.stringify(parsed.data.args),
       template_id: null,
     });
     return reply.status(201).send(job);
@@ -47,6 +48,7 @@ export function registerJobRoutes(app: FastifyInstance, repo: Repo, config: Conf
     if (!job) return reply.status(404).send({ error: 'Job not found' });
 
     const jobConfig: Record<string, string> = JSON.parse(job.config);
+    const jobArgs: string[] = JSON.parse(job.args || '[]');
 
     const apiServer = await getApiServer(config);
 
@@ -58,6 +60,7 @@ export function registerJobRoutes(app: FastifyInstance, repo: Repo, config: Conf
       mainApplicationFile: job.main_application_file,
       serviceAccount: job.service_account,
       config: jobConfig,
+      args: jobArgs,
     });
 
     const result = await submitJob(input, job.id, apiServer, config, repo);

@@ -57,6 +57,11 @@ export function renderJobCreate(container: HTMLElement) {
         <textarea id="f-config" rows="8" placeholder="spark.executor.cores=4&#10;spark.executor.memory=8g&#10;spark.executor.instances=10"></textarea>
       </label>
 
+      <label class="full-width">
+        <span>Application Arguments (one per line)</span>
+        <textarea id="f-args" rows="3" placeholder="100&#10;--output&#10;/tmp/results"></textarea>
+      </label>
+
       <div id="form-validate-output" hidden></div>
 
       <div class="form-actions">
@@ -104,6 +109,7 @@ function getFormValues(container: HTMLElement) {
     sparkVersion: val('f-version'),
     jobType: val('f-job-type'),
     configText: (container.querySelector('#f-config') as HTMLTextAreaElement).value,
+    argsText: (container.querySelector('#f-args') as HTMLTextAreaElement).value,
   };
 }
 
@@ -174,6 +180,11 @@ async function createJob(container: HTMLElement) {
   const config = parseConfigText(values.configText);
 
   try {
+    const args = values.argsText
+      .split('\n')
+      .map(l => l.trim())
+      .filter(l => l.length > 0);
+
     const job = await api.createJob({
       name: values.name,
       namespace: values.namespace,
@@ -182,6 +193,7 @@ async function createJob(container: HTMLElement) {
       mainApplicationFile: values.mainApplicationFile,
       serviceAccount: values.serviceAccount,
       config,
+      args,
     });
     navigate(`/jobs/${job.id}`);
   } catch (err) {

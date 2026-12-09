@@ -22,6 +22,7 @@ describe('Jobs', () => {
     spark_version: '3.x',
     job_type: 'jvm',
     config: '{}',
+    args: '[]',
     template_id: null,
   };
 
@@ -59,6 +60,7 @@ describe('Runs', () => {
       spark_version: '3.x',
       job_type: 'jvm',
       config: '{}',
+      args: '[]',
       template_id: null,
     });
 
@@ -77,7 +79,7 @@ describe('Runs', () => {
       name: 'test-job', namespace: 'default', image: 'spark:3.5.0',
       main_class: null, main_application_file: 'local:///opt/app.jar',
       service_account: 'spark', spark_version: '3.x', job_type: 'jvm',
-      config: '{}', template_id: null,
+      config: '{}', args: '[]', template_id: null,
     });
 
     repo.createRun(job.id, '{}', false);
@@ -90,7 +92,7 @@ describe('Runs', () => {
       name: 'test-job', namespace: 'default', image: 'spark:3.5.0',
       main_class: null, main_application_file: 'local:///opt/app.jar',
       service_account: 'spark', spark_version: '3.x', job_type: 'jvm',
-      config: '{}', template_id: null,
+      config: '{}', args: '[]', template_id: null,
     });
 
     const run1 = repo.createRun(job.id, '{}', false);
@@ -129,7 +131,7 @@ describe('Schedules', () => {
       name: 'test-job', namespace: 'default', image: 'spark:3.5.0',
       main_class: null, main_application_file: 'local:///opt/app.jar',
       service_account: 'spark', spark_version: '3.x', job_type: 'jvm',
-      config: '{}', template_id: null,
+      config: '{}', args: '[]', template_id: null,
     });
 
     const s = repo.createSchedule({
@@ -156,7 +158,7 @@ describe('Schedules', () => {
       name: 'test-job', namespace: 'default', image: 'spark:3.5.0',
       main_class: null, main_application_file: 'local:///opt/app.jar',
       service_account: 'spark', spark_version: '3.x', job_type: 'jvm',
-      config: '{}', template_id: null,
+      config: '{}', args: '[]', template_id: null,
     });
 
     repo.createSchedule({

@@ -120,4 +120,104 @@ describe('buildSparkSubmitArgs', () => {
     const nsConfs = confValues.filter((v) => v.startsWith('spark.kubernetes.namespace='));
     expect(nsConfs[nsConfs.length - 1]).toBe('spark.kubernetes.namespace=custom-ns');
   });
+
+  it('appends application args after the application file', () => {
+    const input = submitInputSchema.parse({
+      ...baseInput,
+      args: ['100', '--output', '/tmp/out'],
+    });
+    const { args } = buildSparkSubmitArgs(input, 'https://k8s.local:6443', 'run-1', 'job-1', baseConfig);
+
+    const appFileIdx = args.indexOf('local:///opt/app.jar');
+    expect(appFileIdx).toBeGreaterThan(-1);
+    expect(args[appFileIdx + 1]).toBe('100');
+    expect(args[appFileIdx + 2]).toBe('--output');
+    expect(args[appFileIdx + 3]).toBe('/tmp/out');
+  });
+
+  it('defaults args to empty array', () => {
+    const input = submitInputSchema.parse(baseInput);
+    const { args } = buildSparkSubmitArgs(input, 'https://k8s.local:6443', 'run-1', 'job-1', baseConfig);
+
+    const appFileIdx = args.indexOf('local:///opt/app.jar');
+    expect(appFileIdx).toBe(args.length - 1);
+  });
+});
+
+describe('args validation', () => {
+  it('accepts valid args', () => {
+    const result = submitInputSchema.safeParse({
+      ...baseInput,
+      args: ['100', 'hello world', '/path/to/file.txt'],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects args with null bytes', () => {
+    const result = submitInputSchema.safeParse({
+      ...baseInput,
+      args: ['valid', 'has\x00null'],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects args with control characters', () => {
+    const result = submitInputSchema.safeParse({
+      ...baseInput,
+      args: ['valid', 'has\x1bescseq'],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects args with newlines (command injection)', () => {
+    const result = submitInputSchema.safeParse({
+      ...baseInput,
+      args: ['100\n; rm -rf /'],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects too many args', () => {
+    const result = submitInputSchema.safeParse({
+      ...baseInput,
+      args: Array(65).fill('x'),
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('accepts up to 64 args', () => {
+    const result = submitInputSchema.safeParse({
+      ...baseInput,
+      args: Array(64).fill('x'),
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('rejects args longer than 4096 chars', () => {
+    const result = submitInputSchema.safeParse({
+      ...baseInput,
+      args: ['a'.repeat(4097)],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('allows shell metacharacters (passed as separate argv, not shell-expanded)', () => {
+    const result = submitInputSchema.safeParse({
+      ...baseInput,
+      args: ['$HOME', '$(whoami)', '`id`', 'a && b', 'a | b', 'a; b'],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('args are separate argv entries, not concatenated', () => {
+    const input = submitInputSchema.parse({
+      ...baseInput,
+      args: ['arg with spaces', '--flag=value'],
+    });
+    const { args } = buildSparkSubmitArgs(input, 'https://k8s.local:6443', 'run-1', 'job-1', baseConfig);
+
+    const appFileIdx = args.indexOf('local:///opt/app.jar');
+    expect(args[appFileIdx + 1]).toBe('arg with spaces');
+    expect(args[appFileIdx + 2]).toBe('--flag=value');
+  });
 });

@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS jobs (
   spark_version TEXT NOT NULL DEFAULT '3.x',
   job_type TEXT NOT NULL DEFAULT 'jvm',
   config TEXT NOT NULL DEFAULT '{}',  -- JSON: Record<string, string>
+  args TEXT NOT NULL DEFAULT '[]',    -- JSON: string[] — application arguments
   template_id TEXT REFERENCES templates(id),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))

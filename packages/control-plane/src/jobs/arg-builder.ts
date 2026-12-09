@@ -9,6 +9,9 @@ const SAFE_CONF_KEY = /^spark\.[a-zA-Z0-9._-]{1,255}$/;
 const SAFE_CONF_VALUE = /^[^\x00-\x08\x0b\x0c\x0e-\x1f]{0,4096}$/;
 const SAFE_APP_FILE = /^(local:\/\/\/|https?:\/\/|s3a?:\/\/|gs:\/\/|abfss?:\/\/)[^\s\x00-\x1f]{1,2048}$/;
 
+const SAFE_ARG = /^[^\x00-\x1f\x7f]{0,4096}$/;
+const MAX_ARGS = 64;
+
 export const submitInputSchema = z.object({
   name: z.string().regex(SAFE_NAME, 'Invalid job name'),
   namespace: z.string().regex(SAFE_NAMESPACE, 'Invalid namespace'),
@@ -20,6 +23,9 @@ export const submitInputSchema = z.object({
     z.string().regex(SAFE_CONF_KEY, 'Invalid config key'),
     z.string().regex(SAFE_CONF_VALUE, 'Invalid config value'),
   ).default({}),
+  args: z.array(z.string().regex(SAFE_ARG, 'Argument contains control characters or is too long'))
+    .max(MAX_ARGS, `Too many arguments (max ${MAX_ARGS})`)
+    .default([]),
 });
 
 export type SubmitInput = z.infer<typeof submitInputSchema>;
@@ -66,6 +72,10 @@ export function buildSparkSubmitArgs(
   }
 
   args.push(input.mainApplicationFile);
+
+  for (const arg of input.args) {
+    args.push(arg);
+  }
 
   return { args, apiServer };
 }

@@ -12,6 +12,7 @@ export interface JobRow {
   spark_version: string;
   job_type: string;
   config: string;
+  args: string;
   template_id: string | null;
   created_at: string;
   updated_at: string;
@@ -62,11 +63,11 @@ export class Repo {
     const id = randomUUID();
     this.db.prepare(`
       INSERT INTO jobs (id, name, namespace, image, main_class, main_application_file,
-        service_account, spark_version, job_type, config, template_id)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        service_account, spark_version, job_type, config, args, template_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(id, job.name, job.namespace, job.image, job.main_class,
       job.main_application_file, job.service_account, job.spark_version,
-      job.job_type, job.config, job.template_id);
+      job.job_type, job.config, job.args, job.template_id);
     return this.getJob(id)!;
   }
 
@@ -78,7 +79,7 @@ export class Repo {
     return this.db.prepare('SELECT * FROM jobs ORDER BY updated_at DESC').all() as JobRow[];
   }
 
-  updateJob(id: string, fields: Partial<Pick<JobRow, 'name' | 'namespace' | 'image' | 'main_class' | 'main_application_file' | 'service_account' | 'spark_version' | 'job_type' | 'config'>>): JobRow | undefined {
+  updateJob(id: string, fields: Partial<Pick<JobRow, 'name' | 'namespace' | 'image' | 'main_class' | 'main_application_file' | 'service_account' | 'spark_version' | 'job_type' | 'config' | 'args'>>): JobRow | undefined {
     const sets: string[] = [];
     const vals: unknown[] = [];
     for (const [k, v] of Object.entries(fields)) {

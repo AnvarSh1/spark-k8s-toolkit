@@ -30,6 +30,7 @@ function createTestJob() {
     spark_version: '3.x',
     job_type: 'jvm',
     config: '{}',
+    args: '[]',
     template_id: null,
   });
 }
