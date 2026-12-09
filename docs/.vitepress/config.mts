@@ -46,6 +46,7 @@ export default defineConfig({
           text: 'API Reference',
           items: [
             { text: 'Overview', link: '/api/' },
+            { text: 'Authentication', link: '/api/auth' },
             { text: 'Jobs', link: '/api/jobs' },
             { text: 'Runs', link: '/api/runs' },
             { text: 'Templates', link: '/api/templates' },

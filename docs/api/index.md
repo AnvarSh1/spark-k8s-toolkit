@@ -39,8 +39,8 @@ Authorization: Bearer <token>
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/api/health` | Health check (no auth) |
-| `POST` | [`/api/login`](/api/jobs#authentication) | Cookie login |
-| `POST` | [`/api/logout`](/api/jobs#authentication) | Cookie logout |
+| `POST` | [`/api/login`](/api/auth#login) | Cookie login |
+| `POST` | [`/api/logout`](/api/auth#logout) | Cookie logout |
 | `POST` | [`/api/jobs`](/api/jobs#create-job) | Create a job |
 | `GET` | [`/api/jobs`](/api/jobs#list-jobs) | List all jobs |
 | `GET` | [`/api/jobs/:id`](/api/jobs#get-job) | Get job details |
