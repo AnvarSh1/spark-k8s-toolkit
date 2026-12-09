@@ -25,6 +25,7 @@
       --text-secondary: #60646c;
       --border: #e2e2e3;
       --accent: #d4380d;
+      --accent-text: #ffffff;
       --accent-light: #fff1e6;
       --success: #18794e;
       --warning: #b97600;
@@ -46,6 +47,7 @@
         --text-secondary: #a3a5ae;
         --border: #2e2e32;
         --accent: #f47340;
+        --accent-text: #1b1b1f;
         --accent-light: #3d2317;
         --success: #3dd68c;
         --warning: #f5c542;
@@ -68,6 +70,7 @@
       --text-secondary: #a3a5ae;
       --border: #2e2e32;
       --accent: #f47340;
+      --accent-text: #1b1b1f;
       --accent-light: #3d2317;
       --success: #3dd68c;
       --warning: #f5c542;
@@ -594,7 +597,7 @@
       </div>
       <textarea id="lint-input" rows="8" placeholder="spark.executor.cores 4&#10;spark.executor.memory 8g&#10;spark.executor.instances 10&#10;spark.dynamicAllocation.enabled true" style="width:100%;font-family:monospace;font-size:0.85rem;padding:0.75rem;border:1px solid var(--border);border-radius:8px;background:var(--code-bg);color:var(--text);resize:vertical"></textarea>
       <div style="display:flex;align-items:center;gap:1rem;margin-top:0.5rem">
-        <button id="lint-btn" style="padding:0.5rem 1.25rem;background:var(--accent);color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600">Lint Config</button>
+        <button id="lint-btn" style="padding:0.5rem 1.25rem;background:var(--accent);color:var(--accent-text);border:none;border-radius:6px;cursor:pointer;font-weight:600">Lint Config</button>
         <label style="font-size:0.85rem;color:var(--text-secondary);cursor:pointer"><input type="checkbox" id="lint-show-tips" style="margin-right:0.25rem">Show tips</label>
       </div>
       <div id="lint-results" style="margin-top:1rem" aria-live="polite"></div>
