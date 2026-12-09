@@ -72,7 +72,7 @@ kubectl wait --for=condition=ready pod -l app.kubernetes.io/name=tuyere \
   --namespace "$NAMESPACE" --timeout=90s
 
 echo "=== Port-forward ==="
-kubectl port-forward svc/tuyere-tuyere 8420:8420 --namespace "$NAMESPACE" &
+kubectl port-forward svc/tuyere 8420:8420 --namespace "$NAMESPACE" &
 PF_PID=$!
 sleep 3
 

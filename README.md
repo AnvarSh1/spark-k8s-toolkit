@@ -264,7 +264,7 @@ helm install tuyere helm/tuyere \
   --wait
 
 # Access the console
-kubectl port-forward svc/tuyere-tuyere 8420:8420
+kubectl port-forward svc/tuyere 8420:8420
 # Open http://localhost:8420
 ```
 
@@ -298,7 +298,7 @@ helm install tuyere helm/tuyere \
   --set image.pullPolicy=Never
 
 # Access the console safely via port-forward
-kubectl port-forward svc/tuyere-tuyere 8420:8420
+kubectl port-forward svc/tuyere 8420:8420
 ```
 
 The Docker image includes Spark 4.0.0 and OpenJDK 17. The spark-submit version in the image should match the Spark version used in your job images. Set `SPARK_VERSION` build arg to change it.
