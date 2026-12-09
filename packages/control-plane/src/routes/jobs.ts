@@ -81,8 +81,14 @@ export function registerJobRoutes(app: FastifyInstance, repo: Repo, config: Conf
         try {
           const { deleteDriverPod } = await import('../k8s/client.js');
           await deleteDriverPod(config, job.namespace, run.driver_pod);
-        } catch {
-          // Pod may already be gone
+        } catch (err: unknown) {
+          const status = (err as { statusCode?: number }).statusCode;
+          if (status === 404) {
+            // Pod already gone — treat as successful kill
+          } else {
+            request.log.error({ err, pod: run.driver_pod }, 'failed to delete driver pod');
+            return reply.status(502).send({ error: 'Failed to delete driver pod' });
+          }
         }
       }
     }

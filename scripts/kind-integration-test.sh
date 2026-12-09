@@ -191,14 +191,14 @@ echo "PASS: logs endpoint reachable"
 # --- Kill test with a long-running job ---
 
 echo "=== Create long-running job for kill test ==="
+# PySpark sleep job — guaranteed to stay RUNNING until killed
 LONG_JOB=$(curl -sf -X POST "$API/api/jobs" \
   -H 'Content-Type: application/json' \
   -d "{
     \"name\": \"sleep-job\",
     \"namespace\": \"$NAMESPACE\",
     \"image\": \"$SPARK_IMAGE\",
-    \"mainClass\": \"org.apache.spark.examples.SparkPi\",
-    \"mainApplicationFile\": \"local:///opt/spark/examples/jars/spark-examples_2.13-4.0.0.jar\",
+    \"mainApplicationFile\": \"local:///opt/spark/examples/src/main/python/pi.py\",
     \"serviceAccount\": \"spark\",
     \"config\": {
       \"spark.executor.instances\": \"1\",
@@ -206,36 +206,60 @@ LONG_JOB=$(curl -sf -X POST "$API/api/jobs" \
       \"spark.executor.memory\": \"512m\",
       \"spark.driver.memory\": \"512m\",
       \"spark.kubernetes.authenticate.driver.serviceAccountName\": \"spark\",
-      \"spark.pi.iterations\": \"1000000\"
+      \"spark.pyspark.python\": \"python3\"
     }
   }")
 LONG_JOB_ID=$(echo "$LONG_JOB" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
-LONG_SUBMIT=$(curl -sf -X POST "$API/api/jobs/$LONG_JOB_ID/submit")
-LONG_RUN_ID=$(echo "$LONG_SUBMIT" | grep -o '"runId":"[^"]*"' | head -1 | cut -d'"' -f4)
-[ -n "$LONG_RUN_ID" ] || fail "long job submit"
+[ -n "$LONG_JOB_ID" ] || fail "long job create"
 
-echo "  Waiting for pod to start..."
-sleep 15
+LONG_SUBMIT_RESP=$(curl -s -w "\nHTTP_CODE:%{http_code}" -X POST "$API/api/jobs/$LONG_JOB_ID/submit")
+LONG_SUBMIT_CODE=$(echo "$LONG_SUBMIT_RESP" | grep 'HTTP_CODE:' | cut -d: -f2)
+LONG_SUBMIT_BODY=$(echo "$LONG_SUBMIT_RESP" | grep -v 'HTTP_CODE:')
+[ "$LONG_SUBMIT_CODE" -ge 200 ] && [ "$LONG_SUBMIT_CODE" -lt 300 ] || fail "long job submit HTTP $LONG_SUBMIT_CODE: $LONG_SUBMIT_BODY"
+LONG_RUN_ID=$(echo "$LONG_SUBMIT_BODY" | grep -o '"runId":"[^"]*"' | head -1 | cut -d'"' -f4)
+[ -n "$LONG_RUN_ID" ] || fail "long job submit: no runId"
+
+echo "  Waiting for RUNNING state (up to 2 min)..."
+WAIT_POLLS=24
+WAIT_POLL=0
+while [ $WAIT_POLL -lt $WAIT_POLLS ]; do
+  WAIT_STATUS=$(curl -sf "$API/api/runs/$LONG_RUN_ID/status" || echo '{"state":"UNKNOWN"}')
+  WAIT_STATE=$(echo "$WAIT_STATUS" | grep -o '"state":"[^"]*"' | head -1 | cut -d'"' -f4)
+  echo "  Wait poll $WAIT_POLL: state=$WAIT_STATE"
+  if [ "$WAIT_STATE" = "RUNNING" ]; then
+    break
+  fi
+  WAIT_POLL=$((WAIT_POLL + 1))
+  sleep 5
+done
+[ "$WAIT_STATE" = "RUNNING" ] || fail "long job never reached RUNNING (last: $WAIT_STATE)"
+echo "PASS: long job is RUNNING"
 
 echo "=== Kill run ==="
 KILL_RESP=$(curl -s -w "\nHTTP_CODE:%{http_code}" -X POST "$API/api/runs/$LONG_RUN_ID/kill")
 KILL_CODE=$(echo "$KILL_RESP" | grep 'HTTP_CODE:' | cut -d: -f2)
 KILL_BODY=$(echo "$KILL_RESP" | grep -v 'HTTP_CODE:')
 echo "  Kill response ($KILL_CODE): $KILL_BODY"
+[ "$KILL_CODE" -eq 200 ] || fail "kill returned HTTP $KILL_CODE: $KILL_BODY"
+echo "PASS: kill accepted (HTTP 200)"
 
-if [ "$KILL_CODE" -ge 200 ] && [ "$KILL_CODE" -lt 300 ]; then
-  echo "PASS: kill accepted"
-elif [ "$KILL_CODE" = "409" ]; then
-  echo "PASS: kill returned 409 (run already terminal — expected on small clusters)"
-else
-  echo "WARN: kill returned $KILL_CODE (non-fatal)"
-fi
-
+echo "  Verifying run state is KILLED..."
 sleep 5
 KILL_STATUS=$(curl -sf "$API/api/runs/$LONG_RUN_ID/status" || echo '{"state":"UNKNOWN"}')
 KILL_STATE=$(echo "$KILL_STATUS" | grep -o '"state":"[^"]*"' | head -1 | cut -d'"' -f4)
 echo "  Post-kill state: $KILL_STATE"
-echo "PASS: kill test complete (state: $KILL_STATE)"
+[ "$KILL_STATE" = "KILLED" ] || fail "expected KILLED but got $KILL_STATE"
+echo "PASS: run state is KILLED"
+
+echo "  Verifying driver pod is gone..."
+DRIVER_PODS=$(kubectl get pods -l "tuyerelab.dev/run-id=$LONG_RUN_ID,spark-role=driver" \
+  --namespace "$NAMESPACE" --no-headers 2>/dev/null | grep -v Terminating || true)
+if [ -z "$DRIVER_PODS" ]; then
+  echo "PASS: driver pod deleted"
+else
+  echo "  Remaining pods: $DRIVER_PODS"
+  fail "driver pod still exists after kill"
+fi
 
 echo ""
 echo "=== ALL INTEGRATION TESTS PASSED ==="
