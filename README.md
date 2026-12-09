@@ -304,10 +304,10 @@ kubectl port-forward svc/tuyere 8420:8420
 The Docker image includes Spark 4.0.0 and OpenJDK 17. The spark-submit version in the image should match the Spark version used in your job images. Set `SPARK_VERSION` build arg to change it.
 
 Key Helm values:
-- `auth.existingSecret` — K8s Secret containing an auth token
+- `auth.existingSecret` — K8s Secret containing an auth token (required when ingress is enabled)
 - `rbac.clusterNodes` — enable cluster-wide node listing (default: false)
 - `sparkDriver.serviceAccount.create` — create SA + Role for Spark drivers
-- `config.allowedHosts` — extra allowed Host header values for ingress
+- `config.allowedHosts` — comma-separated hostnames allowed in the Host header (DNS rebinding protection). Set this to your ingress hostname(s) and any in-cluster DNS names that call the API (e.g. `tuyere.default.svc.cluster.local,tuyere.example.com`). `localhost`, `127.0.0.1` and `[::1]` are always allowed.
 - `config.namespace` — K8s namespace for Spark jobs
 
 ## Roadmap
