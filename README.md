@@ -11,10 +11,18 @@
 </p>
 
 <p align="center">
-  <a href="https://toolkit.tuyerelab.dev/">Live Calculator</a> · <a href="https://github.com/AnvarSh1/tuyere">GitHub</a>
+  <a href="https://docs.tuyerelab.dev">Docs</a> · <a href="https://toolkit.tuyerelab.dev/">Live Calculator</a> · <a href="https://changelog.tuyerelab.dev">Release Notes</a> · <a href="https://github.com/AnvarSh1/tuyere">GitHub</a>
 </p>
 
 ---
+
+## Documentation
+
+Full documentation is available at [docs.tuyerelab.dev](https://docs.tuyerelab.dev):
+
+- [Getting Started](https://docs.tuyerelab.dev/guide/getting-started) — calculator, CLI, and control plane setup
+- [API Reference](https://docs.tuyerelab.dev/api/) — all REST endpoints with request/response examples
+- [Helm Chart](https://docs.tuyerelab.dev/helm/) — installation, values, and RBAC reference
 
 ## What It Does
 

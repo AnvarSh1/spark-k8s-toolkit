@@ -21,6 +21,7 @@ export default defineConfig({
       { text: 'API', link: '/api/' },
       { text: 'Helm', link: '/helm/' },
       { text: 'Calculator', link: 'https://toolkit.tuyerelab.dev' },
+      { text: 'Release Notes', link: 'https://changelog.tuyerelab.dev' },
     ],
     sidebar: {
       '/guide/': [

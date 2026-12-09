@@ -106,6 +106,20 @@
       font-size: 0.9rem;
       margin-top: 4px;
     }
+    .header-nav {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 8px;
+      font-size: 0.85rem;
+    }
+    .header-nav a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .header-nav a:hover {
+      text-decoration: underline;
+    }
     .theme-toggle {
       position: absolute;
       top: 24px;
@@ -315,6 +329,10 @@
         <img alt="Tuyere" src="/tuyere-logo-light.svg" height="40" style="margin-bottom:4px">
       </picture>
       <p>Sizing and tuning for Apache Spark on Kubernetes</p>
+      <nav class="header-nav">
+        <a href="https://docs.tuyerelab.dev" target="_blank" rel="noopener">Docs</a>
+        <a href="https://github.com/AnvarSh1/tuyere" target="_blank" rel="noopener">GitHub</a>
+      </nav>
       <button class="theme-toggle" id="theme-toggle" aria-label="Toggle light/dark mode" title="Toggle theme">☀️</button>
     </header>
     <script>

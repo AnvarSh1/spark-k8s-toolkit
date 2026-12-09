@@ -4,6 +4,9 @@ export const BRAND = {
   name: 'Tuyere',
   tagline: 'Sizing and tuning for Apache Spark on Kubernetes.',
   siteUrl: 'https://toolkit.tuyerelab.dev',
+  docsUrl: 'https://docs.tuyerelab.dev',
+  changelogUrl: 'https://changelog.tuyerelab.dev',
+  landingUrl: 'https://tuyerelab.dev',
   umbrellaDomain: 'tuyerelab.dev',
   repoUrl: 'https://github.com/AnvarSh1/tuyere',
 } as const;
