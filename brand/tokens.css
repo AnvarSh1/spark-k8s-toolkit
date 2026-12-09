@@ -1,0 +1,92 @@
+/* Auto-generated from brand/tokens.json — do not edit by hand */
+:root {
+  --brand-accent: #d4380d;
+  --brand-accent-hover: #b8321a;
+  --brand-accent-soft: #fff1e6;
+  --brand-accent-text: #ffffff;
+  --brand-bg: #ffffff;
+  --brand-bg-alt: #f6f6f7;
+  --brand-bg-soft: #f6f6f7;
+  --brand-surface: #ffffff;
+  --brand-text: #1a1a2e;
+  --brand-text-secondary: #60646c;
+  --brand-border: #e2e2e3;
+  --brand-divider: #e2e2e3;
+  --brand-code-bg: #292d3e;
+  --brand-code-fg: #e8ecf3;
+  --brand-code-comment: #7c8aa3;
+  --brand-code-keyword: #ffad20;
+  --brand-code-string: #6ec87a;
+  --brand-link: #d4380d;
+  --brand-success: #18794e;
+  --brand-success-soft: #dcfce7;
+  --brand-warning: #b97600;
+  --brand-warning-soft: #fef3c7;
+  --brand-error: #b91c1c;
+  --brand-error-soft: #fee2e2;
+  --brand-info: #0c5a94;
+  --brand-info-soft: #e0f2fe;
+  --brand-shadow: rgba(0, 0, 0, 0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  --brand-accent: #f47340;
+  --brand-accent-hover: #ff8f66;
+  --brand-accent-soft: #3d2317;
+  --brand-accent-text: #ffffff;
+  --brand-bg: #1b1b1f;
+  --brand-bg-alt: #161618;
+  --brand-bg-soft: #202127;
+  --brand-surface: #252529;
+  --brand-text: #e8e8ec;
+  --brand-text-secondary: #a3a5ae;
+  --brand-border: #2e2e32;
+  --brand-divider: #2e2e32;
+  --brand-code-bg: #161618;
+  --brand-code-fg: #e8ecf3;
+  --brand-code-comment: #7c8aa3;
+  --brand-code-keyword: #ffad20;
+  --brand-code-string: #6ec87a;
+  --brand-link: #f47340;
+  --brand-success: #3dd68c;
+  --brand-success-soft: #1a2e1f;
+  --brand-warning: #f5c542;
+  --brand-warning-soft: #2e2510;
+  --brand-error: #f87171;
+  --brand-error-soft: #2a1515;
+  --brand-info: #6cb8f7;
+  --brand-info-soft: #0c2535;
+  --brand-shadow: rgba(0, 0, 0, 0.3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --brand-accent: #f47340;
+  --brand-accent-hover: #ff8f66;
+  --brand-accent-soft: #3d2317;
+  --brand-accent-text: #ffffff;
+  --brand-bg: #1b1b1f;
+  --brand-bg-alt: #161618;
+  --brand-bg-soft: #202127;
+  --brand-surface: #252529;
+  --brand-text: #e8e8ec;
+  --brand-text-secondary: #a3a5ae;
+  --brand-border: #2e2e32;
+  --brand-divider: #2e2e32;
+  --brand-code-bg: #161618;
+  --brand-code-fg: #e8ecf3;
+  --brand-code-comment: #7c8aa3;
+  --brand-code-keyword: #ffad20;
+  --brand-code-string: #6ec87a;
+  --brand-link: #f47340;
+  --brand-success: #3dd68c;
+  --brand-success-soft: #1a2e1f;
+  --brand-warning: #f5c542;
+  --brand-warning-soft: #2e2510;
+  --brand-error: #f87171;
+  --brand-error-soft: #2a1515;
+  --brand-info: #6cb8f7;
+  --brand-info-soft: #0c2535;
+  --brand-shadow: rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
+}
