@@ -1,19 +1,15 @@
 import { z } from 'zod';
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-const brandJson = require('../../../brand/sites.json');
 
 export const BRAND = {
-  name: brandJson.name,
-  tagline: brandJson.tagline,
-  description: brandJson.description,
-  siteUrl: brandJson.urls.toolkit,
-  docsUrl: brandJson.urls.docs,
-  changelogUrl: brandJson.urls.changelog,
-  landingUrl: brandJson.urls.landing,
+  name: 'Tuyere',
+  tagline: 'Sizing and tuning for Apache Spark on Kubernetes.',
+  description: 'Sizing and tuning for Apache Spark on Kubernetes. Calculator, config linter, CLI and job control plane. Open source, no telemetry.',
+  siteUrl: 'https://toolkit.tuyerelab.dev',
+  docsUrl: 'https://docs.tuyerelab.dev',
+  changelogUrl: 'https://changelog.tuyerelab.dev',
+  landingUrl: 'https://tuyerelab.dev',
   umbrellaDomain: 'tuyerelab.dev',
-  repoUrl: brandJson.urls.repo,
+  repoUrl: 'https://github.com/AnvarSh1/tuyere',
 } as const;
 
 const configSchema = z.object({
