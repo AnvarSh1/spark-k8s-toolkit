@@ -136,7 +136,7 @@ async function validateForm(container: HTMLElement) {
     output.innerHTML = `
       <div class="validate-results">
         <p class="validate-summary">
-          ${result.summary.errors} errors, ${result.summary.warnings} warnings, ${result.summary.infos} info
+          ${result.summary.errors} ${result.summary.errors === 1 ? 'error' : 'errors'}, ${result.summary.warnings} ${result.summary.warnings === 1 ? 'warning' : 'warnings'}, ${result.summary.infos} info
         </p>
         <ul class="findings-list compact">
           ${result.findings.map(f => `

@@ -179,7 +179,7 @@ async function validateJob(container: HTMLElement, job: Job) {
       <div class="validate-results">
         <h3>Validation Results</h3>
         <p class="validate-summary">
-          ${result.summary.errors} errors, ${result.summary.warnings} warnings, ${result.summary.infos} info
+          ${result.summary.errors} ${result.summary.errors === 1 ? 'error' : 'errors'}, ${result.summary.warnings} ${result.summary.warnings === 1 ? 'warning' : 'warnings'}, ${result.summary.infos} info
           ${result.summary.fixable > 0 ? ` &middot; ${result.summary.fixable} auto-fixable` : ''}
         </p>
         <ul class="findings-list">
