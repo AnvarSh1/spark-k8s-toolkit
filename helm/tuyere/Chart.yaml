@@ -1,6 +1,6 @@
 apiVersion: v2
 name: tuyere
-description: Control plane for sizing, tuning, and managing Apache Spark on Kubernetes
+description: Sizing and tuning for Apache Spark on Kubernetes. Calculator, config linter, CLI and job control plane. Open source, no telemetry.
 version: 0.2.2
 appVersion: "0.2.2"
 type: application

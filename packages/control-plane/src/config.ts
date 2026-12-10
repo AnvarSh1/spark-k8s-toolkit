@@ -1,15 +1,16 @@
 import { z } from 'zod';
+import brandJson from '../../../brand/sites.json';
 
 export const BRAND = {
-  name: 'Tuyere',
-  tagline: 'Sizing and tuning for Apache Spark on Kubernetes.',
-  description: 'Sizing and tuning for Apache Spark on Kubernetes. The calculator runs in your browser with no backend, no telemetry, no ads, no paid services.',
-  siteUrl: 'https://toolkit.tuyerelab.dev',
-  docsUrl: 'https://docs.tuyerelab.dev',
-  changelogUrl: 'https://changelog.tuyerelab.dev',
-  landingUrl: 'https://tuyerelab.dev',
+  name: brandJson.name,
+  tagline: brandJson.tagline,
+  description: brandJson.description,
+  siteUrl: brandJson.urls.toolkit,
+  docsUrl: brandJson.urls.docs,
+  changelogUrl: brandJson.urls.changelog,
+  landingUrl: brandJson.urls.landing,
   umbrellaDomain: 'tuyerelab.dev',
-  repoUrl: 'https://github.com/AnvarSh1/tuyere',
+  repoUrl: brandJson.urls.repo,
 } as const;
 
 const configSchema = z.object({

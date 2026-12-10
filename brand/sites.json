@@ -1,7 +1,7 @@
 {
   "name": "Tuyere",
   "tagline": "Sizing and tuning for Apache Spark on Kubernetes.",
-  "description": "Sizing and tuning for Apache Spark on Kubernetes. The calculator runs in your browser with no backend, no telemetry, no ads, no paid services.",
+  "description": "Sizing and tuning for Apache Spark on Kubernetes. Calculator, config linter, CLI and job control plane. Open source, no telemetry.",
   "urls": {
     "landing": "https://tuyerelab.dev",
     "docs": "https://docs.tuyerelab.dev",

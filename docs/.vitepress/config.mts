@@ -1,9 +1,10 @@
 import { defineConfig } from 'vitepress';
+import brand from '../../brand/sites.json';
 
 export default defineConfig({
   title: 'Tuyere',
   titleTemplate: ':title | Tuyere',
-  description: 'Sizing and tuning for Apache Spark on Kubernetes. The calculator runs in your browser with no backend, no telemetry, no ads, no paid services.',
+  description: brand.description,
   srcExclude: ['brand/**', 'plan.md'],
   cleanUrls: true,
   sitemap: { hostname: 'https://docs.tuyerelab.dev' },
@@ -12,7 +13,7 @@ export default defineConfig({
     ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:title', content: 'Tuyere Docs' }],
-    ['meta', { property: 'og:description', content: 'Sizing and tuning for Apache Spark on Kubernetes. The calculator runs in your browser with no backend, no telemetry, no ads, no paid services.' }],
+    ['meta', { property: 'og:description', content: brand.description }],
     ['meta', { property: 'og:image', content: '/tuyere-mark-512.png' }],
     ['meta', { name: 'twitter:card', content: 'summary' }],
   ],

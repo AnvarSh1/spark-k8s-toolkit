@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  Sizing and tuning for Apache Spark on Kubernetes. The calculator runs in your browser with no backend, no telemetry, no ads, no paid services.
+  Sizing and tuning for Apache Spark on Kubernetes. Calculator, config linter, CLI and job control plane. Open source, no telemetry.
 </p>
 
 <p align="center">

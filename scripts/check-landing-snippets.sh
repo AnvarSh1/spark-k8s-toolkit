@@ -45,8 +45,23 @@ if grep -q 'docker run.*-p.*3000' "$LANDING"; then
 fi
 
 
+# Description consistency: brand/sites.json is source of truth
+DESC=$(python3 -c "import json; print(json.load(open('brand/sites.json'))['description'])" 2>/dev/null || echo "")
+TAGLINE=$(python3 -c "import json; print(json.load(open('brand/sites.json'))['tagline'])" 2>/dev/null || echo "")
+if [ -z "$DESC" ]; then
+  echo "FAIL: brand/sites.json missing description"
+  fail=1
+else
+  for f in landing/index.html web/index.html README.md core/pyproject.toml helm/tuyere/Chart.yaml; do
+    if ! grep -qF "$DESC" "$f"; then
+      echo "FAIL: $f missing canonical description"
+      fail=1
+    fi
+  done
+fi
+
 if [ $fail -eq 0 ]; then
-  echo "Landing snippets match docs."
+  echo "Landing snippets and brand description match."
 else
   exit 1
 fi
