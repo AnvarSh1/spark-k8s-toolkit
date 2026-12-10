@@ -6,6 +6,7 @@ export default defineConfig({
   description: 'Sizing and tuning for Apache Spark on Kubernetes. The calculator runs in your browser with no backend, no telemetry, no ads, no paid services.',
   srcExclude: ['brand/**', 'plan.md'],
   cleanUrls: true,
+  sitemap: { hostname: 'https://docs.tuyerelab.dev' },
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png' }],
