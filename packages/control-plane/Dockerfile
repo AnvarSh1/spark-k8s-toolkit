@@ -22,9 +22,6 @@ COPY packages/shared/tsconfig.json ./packages/shared/
 COPY packages/shared/src ./packages/shared/src
 RUN cd packages/shared && npx tsc
 
-# Brand metadata (imported by control-plane at build time)
-COPY brand/sites.json ./brand/
-
 # Control plane
 COPY packages/control-plane/tsconfig.json ./packages/control-plane/
 COPY packages/control-plane/src ./packages/control-plane/src
@@ -65,7 +62,6 @@ COPY --from=build /build/packages/shared/package.json ./node_modules/@tuyere/sha
 RUN npm install --omit=dev && rm -rf /root/.npm
 
 COPY --from=build /build/packages/control-plane/dist ./dist
-COPY --from=build /build/brand/sites.json /brand/sites.json
 COPY --from=build /build/packages/control-plane/src/db/schema.sql ./dist/db/schema.sql
 COPY --from=build /build/packages/console/dist ./console-dist
 
