@@ -26,7 +26,7 @@ Lints Spark configuration using the same version-aware rules as the calculator.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `config` | object | yes | Spark config key-value pairs |
-| `sparkVersion` | string | no | `2.4`, `3.x`, or `4.x` (default: `3.x`) |
+| `sparkVersion` | string | no | Linter rule set: `2.4`, `3.x`, or `4.x` (default: `3.x`) |
 | `jobType` | string | no | `jvm`, `pyspark`, or `r` (default: `jvm`) |
 
 **Response:** `200`

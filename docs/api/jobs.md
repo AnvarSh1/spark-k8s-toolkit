@@ -37,7 +37,7 @@ Creates a job definition. Does not submit it for execution.
 | `mainClass` | string | no | Main class (JVM jobs) |
 | `mainApplicationFile` | string | yes | Application file path (e.g., `local:///opt/app.jar`) |
 | `serviceAccount` | string | no | K8s service account for the driver (default: `spark`) |
-| `sparkVersion` | string | no | `2.4`, `3.x`, or `4.x` (default: `3.x`) |
+| `sparkVersion` | string | no | Linter rule set: `2.4`, `3.x`, or `4.x` (default: `3.x`) |
 | `jobType` | string | no | `jvm`, `pyspark`, or `r` (default: `jvm`) |
 | `config` | object | no | Spark config key-value pairs (keys must start with `spark.`) |
 | `args` | string[] | no | Application arguments (max 64, each max 4096 chars, no control characters) |

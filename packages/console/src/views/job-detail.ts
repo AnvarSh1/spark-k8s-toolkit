@@ -37,7 +37,7 @@ export async function renderJobDetail(container: HTMLElement, jobId: string) {
           <dt>Main Class</dt><dd class="mono">${esc(job.main_class || '(none)')}</dd>
           <dt>Application File</dt><dd class="mono">${esc(job.main_application_file)}</dd>
           <dt>Service Account</dt><dd>${esc(job.service_account)}</dd>
-          <dt>Spark Version</dt><dd>${esc(job.spark_version)}</dd>
+          <dt>Linter Rules</dt><dd>Spark ${esc(job.spark_version)} rules</dd>
           <dt>Job Type</dt><dd>${esc(job.job_type)}</dd>
         </dl>
         ${configLines ? `<h4>Spark Config</h4><pre class="config-block">${configLines}</pre>` : ''}

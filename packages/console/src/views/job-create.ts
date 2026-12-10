@@ -35,11 +35,11 @@ export function renderJobCreate(container: HTMLElement) {
           <input type="text" id="f-sa" value="spark">
         </label>
         <label>
-          <span>Spark Version</span>
+          <span>Linter Rules</span>
           <select id="f-version">
-            <option value="3.x" selected>3.x</option>
-            <option value="4.x">4.x</option>
-            <option value="2.4">2.4</option>
+            <option value="3.x" selected>Spark 3.x rules</option>
+            <option value="4.x">Spark 4.x rules</option>
+            <option value="2.4">Spark 2.4 rules</option>
           </select>
         </label>
         <label>
@@ -75,6 +75,13 @@ export function renderJobCreate(container: HTMLElement) {
 
   container.querySelector('#back-btn')!.addEventListener('click', () => navigate('/'));
   container.querySelector('#validate-btn')!.addEventListener('click', () => validateForm(container));
+
+  const imageInput = container.querySelector('#f-image') as HTMLInputElement;
+  const versionSelect = container.querySelector('#f-version') as HTMLSelectElement;
+  imageInput.addEventListener('change', () => {
+    const detected = detectRuleSet(imageInput.value);
+    if (detected) versionSelect.value = detected;
+  });
 
   container.querySelector('#job-form')!.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -200,6 +207,17 @@ async function createJob(container: HTMLElement) {
     errorEl.hidden = false;
     errorEl.textContent = `Failed to create job: ${err}`;
   }
+}
+
+function detectRuleSet(image: string): string | null {
+  const tag = image.split(':').pop() || '';
+  const match = tag.match(/^(\d+)\./);
+  if (!match) return null;
+  const major = parseInt(match[1], 10);
+  if (major === 4) return '4.x';
+  if (major === 3) return '3.x';
+  if (major === 2) return '2.4';
+  return null;
 }
 
 function esc(s: string): string {

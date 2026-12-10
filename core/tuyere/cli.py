@@ -39,7 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     exe.add_argument("--pyspark-memory", type=int, default=0, help="PySpark memory in MiB")
 
     switches = p.add_argument_group("switches")
-    switches.add_argument("--spark-version", choices=["2.4", "3.x", "4.x"], default="3.x")
+    switches.add_argument("--spark-version", choices=["2.4", "3.x", "4.x"], default="3.x", help="Linter rule set to apply (default: 3.x)")
     switches.add_argument("--job-type", choices=["jvm", "pyspark", "r"], default="jvm")
     switches.add_argument("--allocation", choices=["static", "dynamic"], default="static")
 
