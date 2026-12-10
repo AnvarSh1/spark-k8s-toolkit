@@ -10,7 +10,7 @@ The Tuyere Helm chart deploys the control plane on Kubernetes with RBAC, authent
 ## Quick Install
 
 ```bash
-helm install tuyere oci://ghcr.io/anvarsh1/charts/tuyere --version 0.2.5 \
+helm install tuyere oci://ghcr.io/anvarsh1/charts/tuyere --version 0.2.6 \
   --set sparkDriver.serviceAccount.create=true
 ```
 
@@ -22,7 +22,7 @@ kubectl create secret generic tuyere-auth \
   --from-literal=token=$(openssl rand -hex 32)
 
 # Install with auth enabled
-helm install tuyere oci://ghcr.io/anvarsh1/charts/tuyere --version 0.2.5 \
+helm install tuyere oci://ghcr.io/anvarsh1/charts/tuyere --version 0.2.6 \
   --set auth.existingSecret=tuyere-auth \
   --set sparkDriver.serviceAccount.create=true
 ```
@@ -34,7 +34,7 @@ Ingress requires `auth.existingSecret` to be set. The chart will fail to render 
 :::
 
 ```bash
-helm install tuyere oci://ghcr.io/anvarsh1/charts/tuyere --version 0.2.5 \
+helm install tuyere oci://ghcr.io/anvarsh1/charts/tuyere --version 0.2.6 \
   --set auth.existingSecret=tuyere-auth \
   --set ingress.enabled=true \
   --set ingress.className=nginx \

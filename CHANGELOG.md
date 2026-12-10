@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.2.5] - 2026-12-10
+## [0.2.6] - 2026-12-10
 
 ### Added
 
@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Merged `tuyere-cli` into the `tuyere` core distribution — single `pip install tuyere` now provides both the library and the `tuyere` console script
 - Unified product description across all sites, package metadata, and Helm chart — `brand/sites.json` is the single source of truth
-- VitePress configs and control-plane now import description from `brand/sites.json`
+- VitePress configs now import description from `brand/sites.json`
 - Canonical nav order and unified footer across all five sites
 - Brand color tokens with dark-mode contrast fix (`accent-text` for buttons)
 
