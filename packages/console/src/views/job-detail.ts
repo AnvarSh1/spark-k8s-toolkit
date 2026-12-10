@@ -76,7 +76,7 @@ async function loadRuns(container: HTMLElement, jobId: string) {
     }
     wrap.innerHTML = `
       <table>
-        <thead><tr><th>State</th><th>Driver Pod</th><th>Started</th><th>Finished</th><th></th></tr></thead>
+        <thead><tr><th>State</th><th>Driver Pod</th><th>Started</th><th>Finished</th><th>Actions</th></tr></thead>
         <tbody>
           ${runs.map(r => `
             <tr>
