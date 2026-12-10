@@ -8,8 +8,53 @@ on:
 permissions:
   contents: read
   packages: write
+  id-token: write
 
 jobs:
+  publish-chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.4
+
+      - name: Extract version
+        id: meta
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Chart.yaml version matches tag
+        run: |
+          CHART_VERSION=$(grep '^version:' helm/tuyere/Chart.yaml | awk '{print $2}')
+          APP_VERSION=$(grep '^appVersion:' helm/tuyere/Chart.yaml | awk '{print $2}' | tr -d '"')
+          TAG_VERSION="${{ steps.meta.outputs.version }}"
+          if [ "$CHART_VERSION" != "$TAG_VERSION" ]; then
+            echo "FAIL: Chart.yaml version ($CHART_VERSION) != tag ($TAG_VERSION)"
+            exit 1
+          fi
+          if [ "$APP_VERSION" != "$TAG_VERSION" ]; then
+            echo "FAIL: Chart.yaml appVersion ($APP_VERSION) != tag ($TAG_VERSION)"
+            exit 1
+          fi
+          echo "Chart version $CHART_VERSION matches tag."
+
+      - name: Lint and template
+        run: |
+          helm lint helm/tuyere
+          helm template test-release helm/tuyere --debug
+
+      - name: Package chart
+        run: helm package helm/tuyere -d dist/
+
+      - name: Login to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: Push chart
+        run: helm push dist/tuyere-${{ steps.meta.outputs.version }}.tgz oci://ghcr.io/${{ steps.meta.outputs.owner }}/charts
+
   publish-image:
     runs-on: ubuntu-latest
     steps:
