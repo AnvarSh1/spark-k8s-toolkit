@@ -1,5 +1,22 @@
 import { defineConfig } from 'vitepress';
+import { readdirSync } from 'fs';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
 import brand from '../../brand/sites.json';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
+function rulesSidebar() {
+  const rulesDir = resolve(__dirname, '../rules');
+  const files = readdirSync(rulesDir)
+    .filter(f => f.endsWith('.md') && f !== 'index.md')
+    .sort();
+  return files.map(f => {
+    const slug = f.replace('.md', '');
+    const title = slug.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+    return { text: title, link: `/rules/${slug}` };
+  });
+}
 
 export default defineConfig({
   title: 'Tuyere',
@@ -24,6 +41,7 @@ export default defineConfig({
         text: 'Docs',
         items: [
           { text: 'Guide', link: '/guide/getting-started' },
+          { text: 'Linter Rules', link: '/rules/' },
           { text: 'API', link: '/api/' },
           { text: 'Helm', link: '/helm/' },
         ],
@@ -50,12 +68,28 @@ export default defineConfig({
           ],
         },
         {
+          text: 'Deep Dives',
+          items: [
+            { text: 'Sizing Executors', link: '/guide/sizing-executors' },
+            { text: 'Pod Memory Explained', link: '/guide/pod-memory-explained' },
+          ],
+        },
+        {
           text: 'Reference',
           items: [
-            { text: 'Linter Rules', link: '/guide/linter-rules' },
+            { text: 'Linter Rules', link: '/rules/' },
             { text: 'Formulas', link: '/guide/formulas' },
             { text: 'Releasing', link: '/guide/releasing' },
             { text: 'Verification Status', link: '/VERIFY' },
+          ],
+        },
+      ],
+      '/rules/': [
+        {
+          text: 'Linter Rules',
+          items: [
+            { text: 'Overview', link: '/rules/' },
+            ...rulesSidebar(),
           ],
         },
       ],

@@ -63,4 +63,4 @@ Lints Spark configuration using the same version-aware rules as the calculator.
 
 Each finding may include a `fix` object with the suggested property and value. The console UI renders "Apply fix" buttons for these.
 
-See [Linter Rules](/guide/linter-rules) for the full rule catalog.
+See [Linter Rules](/rules/) for the full rule catalog.

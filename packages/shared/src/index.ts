@@ -29,3 +29,6 @@ export {
 
 export type { LintFinding, StructuredFix } from './linter.js';
 export { lintConfig, parseSparkConfig, detectJobTypeFromConfig, applyFixes } from './linter.js';
+
+export type { RuleMeta } from './rules.js';
+export { RULES, getRuleById } from './rules.js';

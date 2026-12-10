@@ -191,6 +191,7 @@ def main() -> None:
             print(json.dumps([{
                 "rule": f.rule, "severity": f.severity,
                 "message": f.message, "property": f.property_name,
+                "rule_url": f"https://docs.tuyerelab.dev/rules/{f.rule}",
             } for f in findings], indent=2))
         else:
             icons = {"error": "✖", "warning": "⚠", "info": "ℹ"}
@@ -198,6 +199,7 @@ def main() -> None:
                 print(f"  {icons[f.severity]} [{f.severity.upper()}] {f.message}")
                 if f.property_name:
                     print(f"    Property: {f.property_name}")
+                print(f"    Rule: https://docs.tuyerelab.dev/rules/{f.rule}")
         return
 
     if not args.cores or not args.executor_memory:

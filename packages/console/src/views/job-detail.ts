@@ -186,10 +186,10 @@ async function validateJob(container: HTMLElement, job: Job) {
           ${result.findings.map(f => `
             <li class="finding finding-${f.severity}">
               <span class="finding-severity">${f.severity}</span>
-              <span class="finding-rule">${esc(f.rule)}</span>
+              <a href="https://docs.tuyerelab.dev/rules/${encodeURIComponent(f.rule)}" target="_blank" rel="noopener" class="finding-rule">${esc(f.rule)}</a>
               <span class="finding-message">${esc(f.message)}</span>
               ${f.fix ? `<span class="finding-fix">Fix: set <code>${esc(f.fix.property)}</code> to <code>${esc(f.fix.value)}</code>${f.fix.heuristic ? ' (heuristic)' : ''}</span>` : ''}
-              <a href="${esc(f.docsUrl)}" target="_blank" rel="noopener" class="finding-docs">docs</a>
+              <a href="${esc(f.docsUrl)}" target="_blank" rel="noopener" class="finding-docs">spark docs</a>
             </li>
           `).join('')}
         </ul>

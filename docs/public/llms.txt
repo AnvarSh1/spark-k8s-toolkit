@@ -1,0 +1,41 @@
+# Tuyere
+
+> Sizing, tuning, and job management for Apache Spark on Kubernetes.
+
+Tuyere is an open-source toolkit for right-sizing Spark executor pods on Kubernetes. It includes a pod packing calculator, a version-aware config linter with 14 rules, a control plane for job management, and a CLI.
+
+## Documentation
+
+- [Getting Started](https://docs.tuyerelab.dev/guide/getting-started)
+- [Linter Rules](https://docs.tuyerelab.dev/rules/)
+- [Formulas](https://docs.tuyerelab.dev/guide/formulas)
+- [API Reference](https://docs.tuyerelab.dev/api/)
+- [Helm Chart](https://docs.tuyerelab.dev/helm/)
+
+## Linter Rules
+
+- [Property Not Available in Version](https://docs.tuyerelab.dev/rules/property-not-in-version)
+- [Executor Cores Too High](https://docs.tuyerelab.dev/rules/cores-too-high)
+- [Memory Overhead Too Low](https://docs.tuyerelab.dev/rules/overhead-too-low)
+- [Memory Overhead Too High](https://docs.tuyerelab.dev/rules/overhead-too-high)
+- [PySpark / R Overhead Below Default](https://docs.tuyerelab.dev/rules/pyspark-low-overhead)
+- [Dynamic Allocation Without Shuffle Tracking](https://docs.tuyerelab.dev/rules/dynamic-no-shuffle)
+- [Decommission Not Enabled](https://docs.tuyerelab.dev/rules/no-decommission)
+- [Single Executor](https://docs.tuyerelab.dev/rules/single-executor)
+- [No Driver Memory Set](https://docs.tuyerelab.dev/rules/no-driver-memory)
+- [Off-Heap Without Size](https://docs.tuyerelab.dev/rules/offheap-no-size)
+- [No CPU Request Cores Set](https://docs.tuyerelab.dev/rules/no-request-cores)
+- [CPU Request Exceeds Limit](https://docs.tuyerelab.dev/rules/cores-exceed-limit)
+- [Shuffle Partitions Too Low](https://docs.tuyerelab.dev/rules/shuffle-partitions-low)
+- [Shuffle Partitions Too High](https://docs.tuyerelab.dev/rules/shuffle-partitions-high)
+
+## Tools
+
+- [Calculator](https://toolkit.tuyerelab.dev) — Web-based pod packing calculator
+- [CLI](https://pypi.org/project/tuyere/) — `pip install tuyere`
+- [Docker Image](https://ghcr.io/anvarsh1/tuyere) — Control plane with console UI
+- [Helm Chart](https://ghcr.io/anvarsh1/charts/tuyere) — Kubernetes deployment
+
+## Source
+
+- [GitHub](https://github.com/AnvarSh1/tuyere)

@@ -385,7 +385,7 @@ function runLint() {
       : '';
     return `<div class="warning-item ${f.severity}" style="background:${bg};margin-bottom:0.5rem">
       <span class="icon">${icon}</span>
-      <div class="content"><strong>${escapeHtml(f.rule)}</strong>: ${escapeHtml(f.message)}${docsLink}</div>
+      <div class="content"><strong><a href="https://docs.tuyerelab.dev/rules/${encodeURIComponent(f.rule)}" target="_blank" rel="noopener">${escapeHtml(f.rule)}</a></strong>: ${escapeHtml(f.message)}${docsLink}</div>
     </div>`;
   }).join('');
 }
