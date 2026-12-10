@@ -65,6 +65,7 @@ COPY --from=build /build/packages/shared/package.json ./node_modules/@tuyere/sha
 RUN npm install --omit=dev && rm -rf /root/.npm
 
 COPY --from=build /build/packages/control-plane/dist ./dist
+COPY --from=build /build/brand/sites.json /brand/sites.json
 COPY --from=build /build/packages/control-plane/src/db/schema.sql ./dist/db/schema.sql
 COPY --from=build /build/packages/console/dist ./console-dist
 
