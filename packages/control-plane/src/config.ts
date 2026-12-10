@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import brandJson from '../../../brand/sites.json';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const brandJson = require('../../../brand/sites.json');
 
 export const BRAND = {
   name: brandJson.name,
