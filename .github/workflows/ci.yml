@@ -104,6 +104,7 @@ jobs:
           helm template test-release helm/tuyere \
             --set ingress.enabled=true \
             --set ingress.className=nginx \
+            --set auth.existingSecret=test-auth \
             --set ingress.hosts[0].host=tuyere.example.com \
             --set ingress.hosts[0].paths[0].path=/ \
             --set ingress.hosts[0].paths[0].pathType=Prefix \
