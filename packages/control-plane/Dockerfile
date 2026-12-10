@@ -22,6 +22,9 @@ COPY packages/shared/tsconfig.json ./packages/shared/
 COPY packages/shared/src ./packages/shared/src
 RUN cd packages/shared && npx tsc
 
+# Brand metadata (imported by control-plane at build time)
+COPY brand/sites.json ./brand/
+
 # Control plane
 COPY packages/control-plane/tsconfig.json ./packages/control-plane/
 COPY packages/control-plane/src ./packages/control-plane/src
