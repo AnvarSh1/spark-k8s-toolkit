@@ -7,7 +7,8 @@
     "docs": "https://docs.tuyerelab.dev",
     "toolkit": "https://toolkit.tuyerelab.dev",
     "changelog": "https://changelog.tuyerelab.dev",
-    "repo": "https://github.com/AnvarSh1/tuyere"
+    "repo": "https://github.com/AnvarSh1/tuyere",
+    "chart": "oci://ghcr.io/anvarsh1/charts/tuyere"
   },
   "nav": [
     { "label": "Home", "key": "landing" },
