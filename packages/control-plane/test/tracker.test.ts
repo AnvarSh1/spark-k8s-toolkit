@@ -76,6 +76,23 @@ describe('RunTracker', () => {
     expect(updated?.finished_at).toBeTruthy();
   });
 
+  it('uses pod container termination time for finished_at when available', async () => {
+    const job = createTestJob();
+    const run = repo.createRun(job.id, '{}', false);
+    repo.updateRun(run.id, { state: 'RUNNING', driver_pod: 'driver-abc' });
+
+    const podTime = '2026-12-10T19:06:24.000Z';
+    const tracker = new RunTracker(baseConfig, repo, {
+      getPodStatus: vi.fn().mockResolvedValue({ phase: 'Succeeded', finishedAt: podTime }),
+    });
+
+    await tracker.poll();
+
+    const updated = repo.getRun(run.id);
+    expect(updated?.state).toBe('SUCCEEDED');
+    expect(updated?.finished_at).toBe(podTime);
+  });
+
   it('transitions run to FAILED on pod failure', async () => {
     const job = createTestJob();
     const run = repo.createRun(job.id, '{}', false);

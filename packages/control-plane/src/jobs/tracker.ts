@@ -2,9 +2,15 @@ import type { Config } from '../config.js';
 import type { Repo, RunRow } from '../db/repo.js';
 import { podPhaseToState, type RunState } from './submit.js';
 
+export interface PodPollResult {
+  phase: string | undefined;
+  finishedAt: string | undefined;
+}
+
 export interface TrackerOptions {
   pollIntervalMs?: number;
   getPodPhase?: (config: Config, namespace: string, podName: string) => Promise<string | undefined>;
+  getPodStatus?: (config: Config, namespace: string, podName: string) => Promise<PodPollResult | undefined>;
   findDriverPod?: (config: Config, namespace: string, labelPrefix: string, runId: string) => Promise<{ name: string; phase: string | undefined } | undefined>;
 }
 
@@ -12,6 +18,7 @@ export class RunTracker {
   private timer: ReturnType<typeof setInterval> | null = null;
   private readonly pollMs: number;
   private readonly getPodPhase: TrackerOptions['getPodPhase'];
+  private readonly getPodStatus: TrackerOptions['getPodStatus'];
   private readonly findDriverPod: TrackerOptions['findDriverPod'];
   private listeners = new Map<string, Set<(state: RunState) => void>>();
 
@@ -22,6 +29,7 @@ export class RunTracker {
   ) {
     this.pollMs = options.pollIntervalMs ?? 5000;
     this.getPodPhase = options.getPodPhase;
+    this.getPodStatus = options.getPodStatus;
     this.findDriverPod = options.findDriverPod;
   }
 
@@ -56,6 +64,7 @@ export class RunTracker {
 
       try {
         let phase: string | undefined;
+        let podFinishedAt: string | undefined;
 
         if (!run.driver_pod) {
           const finder = this.findDriverPod ?? (await import('../k8s/client.js')).findDriverPod;
@@ -63,16 +72,22 @@ export class RunTracker {
           if (!found) continue;
           this.repo.updateRun(run.id, { driver_pod: found.name });
           phase = found.phase;
+        } else if (this.getPodStatus) {
+          const status = await this.getPodStatus(this.config, job.namespace, run.driver_pod);
+          phase = status?.phase;
+          podFinishedAt = status?.finishedAt;
         } else if (this.getPodPhase) {
           phase = await this.getPodPhase(this.config, job.namespace, run.driver_pod);
         } else {
-          const { getPodPhase: realGetPodPhase } = await import('../k8s/client.js');
-          phase = await realGetPodPhase(this.config, job.namespace, run.driver_pod);
+          const { getPodStatus: realGetPodStatus } = await import('../k8s/client.js');
+          const status = await realGetPodStatus(this.config, job.namespace, run.driver_pod);
+          phase = status?.phase;
+          podFinishedAt = status?.finishedAt;
         }
 
         const newState = podPhaseToState(phase);
         if (newState !== run.state) {
-          this.transitionRun(run, newState);
+          this.transitionRun(run, newState, podFinishedAt);
         }
       } catch {
         // Pod query failed — skip this tick, retry next poll
@@ -88,10 +103,10 @@ export class RunTracker {
     }
   }
 
-  private transitionRun(run: RunRow, newState: RunState): void {
+  private transitionRun(run: RunRow, newState: RunState, podFinishedAt?: string): void {
     const updates: Partial<Pick<RunRow, 'state' | 'finished_at'>> = { state: newState };
     if (isTerminal(newState)) {
-      updates.finished_at = new Date().toISOString();
+      updates.finished_at = podFinishedAt || new Date().toISOString();
     }
     this.repo.updateRun(run.id, updates);
 

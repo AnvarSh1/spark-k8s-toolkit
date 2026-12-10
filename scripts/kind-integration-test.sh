@@ -218,6 +218,12 @@ RUNS=$(curl -sf -H "$AUTH_HEADER" "$API/api/jobs/$JOB_ID/runs")
 echo "$RUNS" | grep -q "SUCCEEDED" || fail "run not in history"
 echo "PASS: run in history"
 
+echo "=== Verify finished_at is valid ISO 8601 ==="
+FINISHED=$(echo "$RUNS" | grep -o '"finished_at":"[^"]*"' | head -1 | cut -d'"' -f4)
+[ -n "$FINISHED" ] || fail "finished_at is empty on succeeded run"
+echo "$FINISHED" | grep -qE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}' || fail "finished_at is not ISO 8601: $FINISHED"
+echo "PASS: finished_at is valid ($FINISHED)"
+
 echo "=== Verify logs available ==="
 LOGS_STATUS=$(curl -sf -o /dev/null -w "%{http_code}" -H "$AUTH_HEADER" "$API/api/runs/$RUN_ID/logs")
 [ "$LOGS_STATUS" = "200" ] || echo "WARN: logs endpoint returned $LOGS_STATUS (SSE may have closed)"

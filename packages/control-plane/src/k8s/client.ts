@@ -39,12 +39,27 @@ export async function deleteDriverPod(config: Config, namespace: string, podName
   await coreApi.deleteNamespacedPod({ name: podName, namespace });
 }
 
+export interface PodStatus {
+  phase: string | undefined;
+  finishedAt: string | undefined;
+}
+
 export async function getPodPhase(config: Config, namespace: string, podName: string): Promise<string | undefined> {
+  const result = await getPodStatus(config, namespace, podName);
+  return result?.phase;
+}
+
+export async function getPodStatus(config: Config, namespace: string, podName: string): Promise<PodStatus | undefined> {
   const kc = getKubeConfig(config);
   const coreApi = kc.makeApiClient(k8s.CoreV1Api);
   try {
     const pod = await coreApi.readNamespacedPod({ name: podName, namespace });
-    return pod.status?.phase ?? undefined;
+    const phase = pod.status?.phase ?? undefined;
+    const terminated = pod.status?.containerStatuses?.[0]?.state?.terminated;
+    const finishedAt = terminated?.finishedAt
+      ? new Date(terminated.finishedAt).toISOString()
+      : undefined;
+    return { phase, finishedAt };
   } catch {
     return undefined;
   }
