@@ -82,8 +82,8 @@ async function loadRuns(container: HTMLElement, jobId: string) {
             <tr>
               <td><span class="state-badge state-${r.state.toLowerCase()}">${r.state}</span></td>
               <td class="mono">${esc(r.driver_pod || '-')}</td>
-              <td>${formatDate(r.started_at)}</td>
-              <td>${r.finished_at ? formatDate(r.finished_at) : '-'}</td>
+              <td>${formatDateCell(r.started_at)}</td>
+              <td>${r.finished_at ? formatDateCell(r.finished_at) : '-'}</td>
               <td class="run-actions">
                 <button class="btn btn-small logs-btn" data-run="${r.id}" data-state="${r.state}" ${r.driver_pod ? '' : 'disabled'}>Logs</button>
                 ${isRunning(r) ? `<a href="/api/runs/${r.id}/spark-ui" target="_blank" rel="noopener" class="btn btn-small">Spark UI</a>` : ''}
@@ -248,12 +248,26 @@ function canKill(r: Run): boolean {
   return ['SUBMITTING', 'PENDING', 'RUNNING'].includes(r.state);
 }
 
-function formatDate(iso: string): string {
-  try {
-    return new Date(iso + 'Z').toLocaleString();
-  } catch {
-    return iso;
+function parseDate(iso: string): Date {
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(iso)) {
+    return new Date(iso + 'Z');
   }
+  return new Date(iso);
+}
+
+function formatDate(iso: string): string {
+  const d = parseDate(iso);
+  if (isNaN(d.getTime())) return '-';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function formatDateCell(iso: string): string {
+  const d = parseDate(iso);
+  if (isNaN(d.getTime())) return '-';
+  const display = formatDate(iso);
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return `<span title="${tz}">${display}</span>`;
 }
 
 function esc(s: string): string {
