@@ -181,14 +181,12 @@ footer .asf{font-size:0.7rem;opacity:0.7;margin-top:8px;max-width:600px;margin-l
         <span class="k">tuyere</span> --preset m5.2xlarge --cores 4 --executor-memory 8192 --executors 20
       </div>
     </div>
-    <!-- Helm: matches docs/guide/getting-started.md "With the published image" -->
+    <!-- Helm: matches docs/guide/getting-started.md "With the published chart" -->
     <div class="snippet" id="snippet-helm">
       <div class="code-block">
-        <button class="copy-btn" data-copy="helm install tuyere helm/tuyere \&#10;  --set image.repository=ghcr.io/anvarsh1/tuyere \&#10;  --set image.tag=0.1.0 \&#10;  --set config.namespace=spark-jobs \&#10;  --set sparkDriver.serviceAccount.create=true&#10;&#10;kubectl port-forward svc/tuyere 8420:8420">Copy</button>
-        <span class="c"># Deploy with the published image</span><br>
-        <span class="k">helm</span> install tuyere helm/tuyere \<br>
-        &nbsp; --set image.repository=<span class="s">ghcr.io/anvarsh1/tuyere</span> \<br>
-        &nbsp; --set image.tag=<span class="s">0.1.0</span> \<br>
+        <button class="copy-btn" data-copy="helm install tuyere oci://ghcr.io/anvarsh1/charts/tuyere --version 0.2.2 \&#10;  --set config.namespace=spark-jobs \&#10;  --set sparkDriver.serviceAccount.create=true&#10;&#10;kubectl port-forward svc/tuyere 8420:8420">Copy</button>
+        <span class="c"># Deploy with the published chart</span><br>
+        <span class="k">helm</span> install tuyere oci://ghcr.io/anvarsh1/charts/tuyere --version <span class="s">0.2.2</span> \<br>
         &nbsp; --set config.namespace=<span class="s">spark-jobs</span> \<br>
         &nbsp; --set sparkDriver.serviceAccount.create=<span class="s">true</span><br><br>
         <span class="c"># Access console on port 8420</span><br>

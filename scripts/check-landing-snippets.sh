@@ -13,9 +13,17 @@ if ! grep -q 'pip install tuyere' "$LANDING"; then
   fail=1
 fi
 
-# Helm snippet: check documented helm install command
-if ! grep -q 'image.repository=ghcr.io/anvarsh1/tuyere' "$LANDING"; then
-  echo "FAIL: Landing Helm snippet missing ghcr.io/anvarsh1/tuyere image"
+# Helm snippet: check OCI chart URL from brand/sites.json
+CHART_URL=$(python3 -c "import json; print(json.load(open('brand/sites.json'))['urls']['chart'])" 2>/dev/null || echo "")
+if [ -z "$CHART_URL" ]; then
+  echo "FAIL: brand/sites.json missing urls.chart"
+  fail=1
+elif ! grep -q "$CHART_URL" "$LANDING"; then
+  echo "FAIL: Landing Helm snippet missing chart URL ($CHART_URL)"
+  fail=1
+fi
+if ! grep -q "$CHART_URL" "$DOCS"; then
+  echo "FAIL: Docs getting-started missing chart URL ($CHART_URL)"
   fail=1
 fi
 
@@ -36,11 +44,6 @@ if grep -q 'docker run.*-p.*3000' "$LANDING"; then
   fail=1
 fi
 
-# Should NOT contain OCI chart reference
-if grep -q 'oci://ghcr.io/anvarsh1/tuyere-chart' "$LANDING"; then
-  echo "FAIL: Landing references unpublished OCI chart"
-  fail=1
-fi
 
 if [ $fail -eq 0 ]; then
   echo "Landing snippets match docs."

@@ -75,12 +75,10 @@ Create a job in the console with:
 
 Hit Submit and watch the run state transition. Logs stream live from the driver pod.
 
-### With the published image
+### With the published chart
 
 ```bash
-helm install tuyere helm/tuyere \
-  --set image.repository=ghcr.io/anvarsh1/tuyere \
-  --set image.tag=0.1.0 \
+helm install tuyere oci://ghcr.io/anvarsh1/charts/tuyere --version 0.2.2 \
   --set config.namespace=spark-jobs \
   --set sparkDriver.serviceAccount.create=true
 
