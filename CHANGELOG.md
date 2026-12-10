@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-10
+
+### Changed
+
+- Unified product description across all sites, package metadata, and Helm chart
+- VitePress configs and control-plane now read description from `brand/sites.json`
+- Brand consistency check (`check-landing-snippets.sh`) now verifies description matches everywhere
+- Added sitemaps and `robots.txt` to docs, changelog, and toolkit sites
+
+### Added
+
+- Docker image OCI description label in publish workflow
+
 ## [0.2.2] - 2026-12-10
 
 ### Added
