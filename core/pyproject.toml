@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tuyere"
-version = "0.2.4"
+version = "0.2.5"
 description = "Sizing and tuning for Apache Spark on Kubernetes. Calculator, config linter, CLI and job control plane. Open source, no telemetry."
 readme = "README.md"
 license = "MIT"

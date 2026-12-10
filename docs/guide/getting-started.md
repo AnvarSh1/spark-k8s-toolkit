@@ -78,7 +78,7 @@ Hit Submit and watch the run state transition. Logs stream live from the driver 
 ### With the published chart
 
 ```bash
-helm install tuyere oci://ghcr.io/anvarsh1/charts/tuyere --version 0.2.4 \
+helm install tuyere oci://ghcr.io/anvarsh1/charts/tuyere --version 0.2.5 \
   --set config.namespace=spark-jobs \
   --set sparkDriver.serviceAccount.create=true
 

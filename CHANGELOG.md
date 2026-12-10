@@ -7,60 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.2.4] - 2026-12-10
-
-### Fixed
-
-- Docker build: copy `brand/sites.json` into build context for control-plane import
-
-## [0.2.3] - 2026-12-10
-
-### Changed
-
-- Unified product description across all sites, package metadata, and Helm chart
-- VitePress configs and control-plane now read description from `brand/sites.json`
-- Brand consistency check (`check-landing-snippets.sh`) now verifies description matches everywhere
-- Added sitemaps and `robots.txt` to docs, changelog, and toolkit sites
-
-### Added
-
-- Docker image OCI description label in publish workflow
-
-## [0.2.2] - 2026-12-10
+## [0.2.5] - 2026-12-10
 
 ### Added
 
 - Helm chart published as OCI artifact at `oci://ghcr.io/anvarsh1/charts/tuyere`
-- CI: helm template tests with ingress and auth secret enabled
-- CI: chart packaging step
-
-### Changed
-
-- Chart.yaml version and appVersion now track release tags
-- OCI chart URL added to `brand/sites.json`
-
-## [0.2.1] - 2026-12-10
+- Helm chart publish workflow (tag-triggered, GHCR OCI)
+- PyPI publish workflow with OIDC Trusted Publishing (no secrets)
+- Complete PyPI package metadata: readme, license, urls, classifiers, keywords
+- `python -m tuyere` support via `__main__.py`
+- `__version__` attribute on the `tuyere` package
+- CI: wheel build/test across Python 3.10/3.12/3.13, helm template tests, chart packaging
+- Docker image OCI description label
+- Sitemaps and `robots.txt` for docs, changelog, and toolkit sites
+- WCAG AA contrast checker script (`scripts/check-contrast.mjs`)
+- Nav order/label consistency checker (`scripts/check-nav-order.mjs`)
+- Brand description consistency checker in `check-landing-snippets.sh`
 
 ### Changed
 
 - Merged `tuyere-cli` into the `tuyere` core distribution — single `pip install tuyere` now provides both the library and the `tuyere` console script
-- Install commands in docs, landing page, and README now use `pip install tuyere`
-
-### Added
-
-- Complete PyPI package metadata: readme, license, urls, classifiers, keywords
-- `python -m tuyere` support via `__main__.py`
-- `__version__` attribute on the `tuyere` package
-- CI job: build wheel and test in isolated venv across Python 3.10/3.12/3.13
-- PyPI publish workflow with OIDC Trusted Publishing (no secrets)
-- WCAG AA contrast checker script (`scripts/check-contrast.mjs`)
-- Nav order/label consistency checker (`scripts/check-nav-order.mjs`)
+- Unified product description across all sites, package metadata, and Helm chart — `brand/sites.json` is the single source of truth
+- VitePress configs and control-plane now import description from `brand/sites.json`
 - Canonical nav order and unified footer across all five sites
 - Brand color tokens with dark-mode contrast fix (`accent-text` for buttons)
 
 ### Fixed
 
 - Dark-mode button text contrast: `accent-text` changed from `#ffffff` to `#1b1b1f` for 6.03:1 ratio on orange accent
+- Docker image: `brand/sites.json` copied into both build and runtime stages
 
 ### Removed
 
