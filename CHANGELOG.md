@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Console: validation summary uses singular for counts of 1 ("1 error" not "1 errors")
+- Console: runs table has a labelled Actions header column
+- Console: timestamps shown as YYYY-MM-DD HH:mm:ss in local time with timezone on hover
+- Console: "Invalid Date" no longer appears for finished_at values stored with timezone suffix
+- Run tracker uses pod container termination time for finished_at when available
+- Console: "Spark Version" field renamed to "Linter Rules" with descriptive option labels
+- Console: linter rule set auto-detected from container image tag
+
+### Changed
+
+- CLI `--spark-version` help text clarifies it selects a linter rule set
+- API docs: `sparkVersion` field described as linter rule set selector
+
 ## [0.2.6] - 2026-12-10
 
 ### Added
