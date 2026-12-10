@@ -170,6 +170,57 @@ helm template test helm/tuyere --debug
 ./scripts/kind-integration-test.sh
 ```
 
+## Release Flow
+
+### 1. Bump versions
+
+All three version files must match the tag:
+
+| File | Field |
+|------|-------|
+| `core/pyproject.toml` | `version` |
+| `helm/tuyere/Chart.yaml` | `version` and `appVersion` |
+
+Update all three, add a `## [X.Y.Z] - YYYY-MM-DD` section to `CHANGELOG.md`, and commit.
+
+### 2. Tag and push
+
+```bash
+git tag vX.Y.Z
+git push origin main --tags
+```
+
+### 3. What runs on tag push
+
+| Workflow | File | What it does |
+|----------|------|-------------|
+| **Publish to PyPI** | `publish-pypi.yml` | Builds wheel, tests on 3.10/3.12/3.13, publishes to PyPI (with `skip-existing` fallback). Pre-checks that pyproject.toml, Chart.yaml version/appVersion all match the tag. |
+| **Publish** | `publish.yml` | Pushes multi-arch Docker image to `ghcr.io/anvarsh1/tuyere` and Helm chart to `oci://ghcr.io/anvarsh1/charts/tuyere`. Same version pre-check. |
+| **Release** | `release.yml` | Creates a GitHub Release with notes extracted from `CHANGELOG.md`. |
+
+### 4. What runs on push to main/dev and PRs
+
+| Workflow | File | What it does |
+|----------|------|-------------|
+| **CI** | `ci.yml` | Runs tests per area with path filters. Only changed areas run. A `ci-gate` job succeeds only if all required jobs passed or were skipped — branch protection can require just this one check. |
+| **Deploy Calculator** | `deploy.yml` | Builds and deploys the web calculator to GitHub Pages. Only runs when `web/**`, `packages/shared/**`, or `brand/**` change. |
+
+### 5. Manual workflow dispatch
+
+- `publish-pypi.yml` supports `workflow_dispatch` with a `testpypi` / `pypi` target selector for dry-run publishing.
+
+### 6. Cloudflare Workers Build watch paths
+
+Set these in the Cloudflare dashboard for each site:
+
+| Site | Domain | Watch paths |
+|------|--------|-------------|
+| **Docs** | `docs.tuyerelab.dev` | `docs/**`, `brand/**`, `packages/shared/src/rules.ts` |
+| **Changelog** | `changelog.tuyerelab.dev` | `changelog/**`, `brand/**`, `CHANGELOG.md` |
+| **Landing** | `tuyerelab.dev` | `landing/**`, `brand/**` |
+
+The calculator (`toolkit.tuyerelab.dev`) is deployed via GitHub Pages from `deploy.yml`, not Cloudflare.
+
 ## Reporting a Wrong or Missing Rule
 
 If the linter gives bad advice or misses something, [open a GitHub issue](https://github.com/AnvarSh1/tuyere/issues/new) with:

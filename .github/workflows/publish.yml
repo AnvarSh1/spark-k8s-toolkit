@@ -26,20 +26,32 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
 
-      - name: Verify Chart.yaml version matches tag
+      - name: Verify all versions match tag
         run: |
+          TAG_VERSION="${{ steps.meta.outputs.version }}"
           CHART_VERSION=$(grep '^version:' helm/tuyere/Chart.yaml | awk '{print $2}')
           APP_VERSION=$(grep '^appVersion:' helm/tuyere/Chart.yaml | awk '{print $2}' | tr -d '"')
-          TAG_VERSION="${{ steps.meta.outputs.version }}"
+          PYPI_VERSION=$(python3 -c "
+          import re
+          with open('core/pyproject.toml') as f:
+              m = re.search(r'^version\s*=\s*\"(.+?)\"', f.read(), re.MULTILINE)
+              print(m.group(1) if m else 'NOT_FOUND')
+          ")
+
+          FAIL=0
           if [ "$CHART_VERSION" != "$TAG_VERSION" ]; then
-            echo "FAIL: Chart.yaml version ($CHART_VERSION) != tag ($TAG_VERSION)"
-            exit 1
+            echo "::error::Chart.yaml version ($CHART_VERSION) != tag ($TAG_VERSION)"
+            FAIL=1
           fi
           if [ "$APP_VERSION" != "$TAG_VERSION" ]; then
-            echo "FAIL: Chart.yaml appVersion ($APP_VERSION) != tag ($TAG_VERSION)"
-            exit 1
+            echo "::error::Chart.yaml appVersion ($APP_VERSION) != tag ($TAG_VERSION)"
+            FAIL=1
           fi
-          echo "Chart version $CHART_VERSION matches tag."
+          if [ "$PYPI_VERSION" != "$TAG_VERSION" ]; then
+            echo "::error::pyproject.toml version ($PYPI_VERSION) != tag ($TAG_VERSION)"
+            FAIL=1
+          fi
+          [ "$FAIL" -eq 0 ] && echo "All versions match tag $TAG_VERSION." || exit 1
 
       - name: Lint and template
         run: |

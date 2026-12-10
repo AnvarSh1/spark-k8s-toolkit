@@ -20,7 +20,52 @@ permissions:
   id-token: write
 
 jobs:
+  version-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify versions match tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+
+          PYPI_VERSION=$(python3 -c "
+          import re
+          with open('core/pyproject.toml') as f:
+              m = re.search(r'^version\s*=\s*\"(.+?)\"', f.read(), re.MULTILINE)
+              print(m.group(1) if m else 'NOT_FOUND')
+          ")
+
+          CHART_VERSION=$(grep '^version:' helm/tuyere/Chart.yaml | awk '{print $2}')
+          APP_VERSION=$(grep '^appVersion:' helm/tuyere/Chart.yaml | awk '{print $2}' | tr -d '"')
+
+          echo "Tag:            $TAG_VERSION"
+          echo "pyproject.toml: $PYPI_VERSION"
+          echo "Chart version:  $CHART_VERSION"
+          echo "Chart appVer:   $APP_VERSION"
+
+          FAIL=0
+          if [ "$PYPI_VERSION" != "$TAG_VERSION" ]; then
+            echo "::error::pyproject.toml version ($PYPI_VERSION) does not match tag ($TAG_VERSION)"
+            FAIL=1
+          fi
+          if [ "$CHART_VERSION" != "$TAG_VERSION" ]; then
+            echo "::error::Chart.yaml version ($CHART_VERSION) does not match tag ($TAG_VERSION)"
+            FAIL=1
+          fi
+          if [ "$APP_VERSION" != "$TAG_VERSION" ]; then
+            echo "::error::Chart.yaml appVersion ($APP_VERSION) does not match tag ($TAG_VERSION)"
+            FAIL=1
+          fi
+          if [ "$FAIL" -eq 1 ]; then
+            echo ""
+            echo "All three versions must match the git tag before publishing."
+            echo "Bump them with: scripts/bump-version.sh X.Y.Z (or manually edit pyproject.toml + Chart.yaml)"
+            exit 1
+          fi
+
   build:
+    needs: version-check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -70,6 +115,7 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
+          skip-existing: true
 
   publish-pypi:
     runs-on: ubuntu-latest
@@ -82,3 +128,5 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
