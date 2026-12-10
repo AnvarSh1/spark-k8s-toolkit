@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-10
+
+### Added
+
+- Helm chart published as OCI artifact at `oci://ghcr.io/anvarsh1/charts/tuyere`
+- CI: helm template tests with ingress and auth secret enabled
+- CI: chart packaging step
+
+### Changed
+
+- Chart.yaml version and appVersion now track release tags
+- OCI chart URL added to `brand/sites.json`
+
 ## [0.2.1] - 2026-12-10
 
 ### Changed
